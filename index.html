@@ -122,6 +122,12 @@
         .att-table td.att-mark-cell{cursor:pointer;min-width:42px}
         .att-table td.att-mark-cell:active{background:rgba(99,102,241,.22)}
 
+        /* Bottom circular toggle for Attendance Table / return to page */
+        .attendance-table-fab{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;width:64px;height:64px;border-radius:9999px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,#059669,#0f766e);color:#fff;display:flex;align-items:center;justify-content:center;font-size:25px;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 5px rgba(16,185,129,.12);cursor:pointer;transition:transform .18s,filter .18s}
+        .attendance-table-fab:active{transform:translateX(-50%) scale(.91);filter:brightness(1.12)}
+        .attendance-table-fab.return-mode{background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 5px rgba(99,102,241,.14)}
+        @media(max-width:480px){.attendance-table-fab{width:60px;height:60px;bottom:18px;font-size:23px}}
+
         .class-choice{min-height:38px;border:1px solid #4b5563;border-radius:9px;background:#1f2937;color:#f9fafb;font-size:13px;font-weight:700;cursor:pointer}
         .class-choice:active,.class-choice:focus{background:#4f46e5;border-color:#818cf8;outline:none}
 
@@ -214,11 +220,7 @@
         <!-- TAB 2: ATTENDANCE VIEWS -->
         <div id="view-attendance-root" class="app-view hidden px-4 pt-2 pb-20 bg-transparent">
             <h2 class="text-lg font-bold mb-3 text-white tracking-tight">Free Haymanot Mezmur</h2>
-            <div id="attendance-mode-actions" class="grid grid-cols-2 gap-3 mb-4">
-                <button type="button" onclick="selectAttendanceMode('attendance')" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
-                    <i class="fa-solid fa-clipboard-check text-2xl mb-2"></i><span class="block font-bold">View Attendance Table</span>
-                </button>
-            </div>
+            <div id="attendance-mode-actions" class="hidden" aria-hidden="true"></div>
             <div id="attendance-class-picker" class="hidden">
                 <div class="flex items-center gap-2 mb-3">
                     <button type="button" onclick="backToAttendanceModes()" class="p-2 -ml-2 text-gray-400"><i class="fa-solid fa-arrow-left"></i></button>
@@ -426,6 +428,11 @@
             <div id="history-table-container" style="flex:1;overflow:auto"></div>
         </div>
     </div>
+
+    <!-- Circular Attendance Table toggle: bottom of the page -->
+    <button id="attendance-table-fab" type="button" class="attendance-table-fab" onclick="toggleAttendanceTableFab()" aria-label="View Attendance Table" title="View Attendance Table" style="display:none">
+        <i id="attendance-table-fab-icon" class="fa-solid fa-clipboard-check"></i>
+    </button>
 
     <!-- Navigation hidden in the Attendance-only edition -->
     <div class="hidden">
@@ -700,7 +707,36 @@
             if (tabName === 'attendance') { backToAttendanceModes(); showView('attendance-root'); } 
             if (tabName === 'new') { showView('new-root'); goToStep(1); } 
         }
-        function showView(viewId) { views.forEach(v => v.classList.add('hidden')); const target = document.getElementById('view-' + viewId); if(target) { target.classList.remove('hidden'); target.classList.add('fade-in'); document.getElementById('main-container').scrollTop = 0; } }
+        function showView(viewId) { views.forEach(v => v.classList.add('hidden')); const target = document.getElementById('view-' + viewId); if(target) { target.classList.remove('hidden'); target.classList.add('fade-in'); document.getElementById('main-container').scrollTop = 0; } updateAttendanceTableFab(viewId); }
+        function updateAttendanceTableFab(viewId) {
+            const fab = document.getElementById('attendance-table-fab');
+            const icon = document.getElementById('attendance-table-fab-icon');
+            if (!fab || !icon) return;
+            const activeId = viewId ? 'view-' + viewId : ([...document.querySelectorAll('.app-view')].find(v => !v.classList.contains('hidden')) || {}).id;
+            const onAttendancePage = activeId === 'view-attendance-root' || activeId === 'view-attendance-list';
+            fab.style.display = onAttendancePage ? 'flex' : 'none';
+            const picker = document.getElementById('attendance-class-picker');
+            const isReturning = activeId === 'view-attendance-list' || (activeId === 'view-attendance-root' && picker && !picker.classList.contains('hidden'));
+            fab.classList.toggle('return-mode', !!isReturning);
+            icon.className = isReturning ? 'fa-solid fa-arrow-left' : 'fa-solid fa-clipboard-check';
+            fab.setAttribute('aria-label', isReturning ? 'Return to Attendance page' : 'View Attendance Table');
+            fab.title = isReturning ? 'Return to Attendance page' : 'View Attendance Table';
+        }
+        function toggleAttendanceTableFab() {
+            const active = [...document.querySelectorAll('.app-view')].find(v => !v.classList.contains('hidden'));
+            if (!active) return;
+            if (active.id === 'view-attendance-list') {
+                backToAttendanceModes();
+                showView('attendance-root');
+                return;
+            }
+            if (active.id === 'view-attendance-root') {
+                const picker = document.getElementById('attendance-class-picker');
+                if (picker && !picker.classList.contains('hidden')) backToAttendanceModes();
+                else selectAttendanceMode('attendance');
+                updateAttendanceTableFab('attendance-root');
+            }
+        }
         function generateClassButtons() {
             const classContainer = document.getElementById('class-buttons-container');
             const attContainer = document.getElementById('attendance-buttons-container');
@@ -759,6 +795,7 @@
                 // Class 9, 10 and 11 are available only in Attendance, not Mark.
                 btn.classList.toggle('hidden', attendanceMode === 'mark' && classNumber > 8);
             });
+            updateAttendanceTableFab('attendance-root');
         }
         function backToAttendanceModes() {
             const actions = document.getElementById('attendance-mode-actions');
@@ -768,6 +805,7 @@
             attendanceMode = 'attendance';
             const attContainer = document.getElementById('attendance-buttons-container');
             if (attContainer) attContainer.dataset.mode = 'attendance';
+            updateAttendanceTableFab('attendance-root');
         }
 
         function openClassStudents(classNum) { document.getElementById('class-list-title').innerText = `Class ${classNum}`; const container = document.getElementById('class-students-container'); container.innerHTML = ''; const classStudents = students.filter(s => getCleanClassNumber(s.className) == classNum); if (classStudents.length === 0) { container.innerHTML = `<p class="text-gray-400 text-center py-10 bg-gray-800/50 rounded-2xl border border-gray-700">No students found in this class.</p>`; } else { classStudents.forEach(student => { const btn = document.createElement('button'); btn.className = "w-full text-left px-4 py-4 rounded-2xl bg-gray-800/60 backdrop-blur-md border border-gray-700 shadow-sm active:bg-gray-700 font-medium text-gray-100 flex items-center gap-3 transition-all"; let avatar = `<div class="w-10 h-10 rounded-full bg-indigo-900/50 text-indigo-300 flex items-center justify-center font-bold text-sm shrink-0">${student.firstName.charAt(0)}</div>`; if (student.pic) avatar = `<img src="${student.pic}" class="w-10 h-10 rounded-full object-cover shrink-0" onerror="this.src='https://placehold.co/100x100/6366f1/ffffff?text=${student.firstName.charAt(0)}'">`; btn.innerHTML = `${avatar} <span class="font-semibold">${student.firstName} ${student.lastName}</span>`; btn.onclick = () => openStudentDetail(student.id); container.appendChild(btn); }); } showView('class-list'); }

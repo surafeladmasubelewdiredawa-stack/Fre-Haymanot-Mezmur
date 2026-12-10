@@ -6,7 +6,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Free Haymanot Mezmur — Attendance Table</title>
+    <title>Fre Haymanot</title>
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
     <meta name="mobile-web-app-capable" content="yes">
@@ -45,12 +45,12 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
         /* ===== Friday-style Attendance Toolbar ===== */
-        .att-toolbar{display:flex;align-items:flex-start;justify-content:space-between;margin:4px 0 10px;padding:0 4px}
-        .fri-btn{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border:none;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,.45);transition:all .2s;flex-shrink:0}
+        .att-toolbar{display:flex;align-items:flex-start;justify-content:space-around;gap:2px;width:100%;margin:4px 0 10px;padding:0 2px;box-sizing:border-box}
+        .fri-btn{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border:none;display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,.45);transition:all .2s;flex-shrink:0}
         .fri-btn:active{transform:scale(.92)}
         .fri-btn.running{background:#b71c1c;color:#fff;box-shadow:0 0 15px rgba(183,28,28,.6)}
-        .fri-btn.small{width:48px;height:48px;font-size:17px}
-        .fri-btn-col{display:flex;flex-direction:column;align-items:center;gap:5px}
+        .fri-btn.small{width:48px;height:48px;font-size:16px}
+        .fri-btn-col{display:flex;flex:1 1 0;min-width:0;flex-direction:column;align-items:center;gap:5px}
         .fri-btn-label{font-size:.65rem;color:#9ca3af;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
         .att-countdown{display:none;align-items:center;gap:5px;font-size:20px;font-weight:800;color:#a5b4fc;margin:0 0 0 auto;background:rgba(79,70,229,.18);border:1px solid rgba(129,140,248,.35);padding:4px 12px;border-radius:999px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
         .att-countdown.active{display:flex}
@@ -122,12 +122,6 @@
         .att-table td.att-mark-cell{cursor:pointer;min-width:42px}
         .att-table td.att-mark-cell:active{background:rgba(99,102,241,.22)}
 
-        /* Bottom circular toggle for Attendance Table / return to page */
-        .attendance-table-fab{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;width:64px;height:64px;border-radius:9999px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,#059669,#0f766e);color:#fff;display:flex;align-items:center;justify-content:center;font-size:25px;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 5px rgba(16,185,129,.12);cursor:pointer;transition:transform .18s,filter .18s}
-        .attendance-table-fab:active{transform:translateX(-50%) scale(.91);filter:brightness(1.12)}
-        .attendance-table-fab.return-mode{background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 5px rgba(99,102,241,.14)}
-        @media(max-width:480px){.attendance-table-fab{width:60px;height:60px;bottom:18px;font-size:23px}}
-
         .class-choice{min-height:38px;border:1px solid #4b5563;border-radius:9px;background:#1f2937;color:#f9fafb;font-size:13px;font-weight:700;cursor:pointer}
         .class-choice:active,.class-choice:focus{background:#4f46e5;border-color:#818cf8;outline:none}
 
@@ -185,7 +179,27 @@
         .validation-placeholder::placeholder { color: #ef4444 !important; opacity: 1; }
 </style>
 
-
+    <script>
+    // One-time cleanup: remove stale app/service-worker caches so the latest HTML and
+    // 1.png, 2.png, 3.png are fetched. Service-worker registration is disabled
+    // here until its sw.js cache list is updated to the same asset names.
+    (async () => {
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+        if (window.caches && caches.keys) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if (!sessionStorage.getItem('fh_cache_clean_v14')) {
+          sessionStorage.setItem('fh_cache_clean_v14', '1');
+          location.reload();
+        }
+      } catch (e) { console.warn('Cache cleanup:', e); }
+    })();
+    </script>
 
 </head>
 <body>
@@ -219,8 +233,24 @@
 
         <!-- TAB 2: ATTENDANCE VIEWS -->
         <div id="view-attendance-root" class="app-view hidden px-4 pt-2 pb-20 bg-transparent">
-            <h2 class="text-lg font-bold mb-3 text-white tracking-tight">Free Haymanot Mezmur</h2>
-            <div id="attendance-mode-actions" class="hidden" aria-hidden="true"></div>
+            <h2 class="text-lg font-bold mb-3 text-white tracking-tight">Attendance</h2>
+            <div id="attendance-mode-actions" class="grid grid-cols-2 gap-3 mb-4">
+                <button type="button" onclick="selectAttendanceMode('mark')" class="rounded-2xl border border-indigo-400/40 bg-gradient-to-br from-indigo-600 to-purple-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-pen-to-square text-2xl mb-2"></i><span class="block font-bold">Enter Student Mark</span>
+                </button>
+                <button type="button" onclick="selectAttendanceMode('attendance')" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-clipboard-check text-2xl mb-2"></i><span class="block font-bold">View Attendance Table</span>
+                </button>
+                <button type="button" onclick="openDirectAttendanceClass(9)" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">የወጣቶች</span>
+                </button>
+                <button type="button" onclick="openDirectAttendanceClass(10)" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">ማእከላዊያን</span>
+                </button>
+                <button type="button" onclick="openDirectAttendanceClass(11)" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">ታዳጊ</span>
+                </button>
+            </div>
             <div id="attendance-class-picker" class="hidden">
                 <div class="flex items-center gap-2 mb-3">
                     <button type="button" onclick="backToAttendanceModes()" class="p-2 -ml-2 text-gray-400"><i class="fa-solid fa-arrow-left"></i></button>
@@ -236,7 +266,7 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                 </button>
                 <h2 id="attendance-list-title" class="text-lg font-bold text-white ml-2 tracking-tight">Attendance</h2>
-                <div id="att-countdown" class="att-countdown"><span id="att-countdown-num">0:15</span><span class="att-countdown-min">min</span></div>
+                <div id="att-countdown" class="att-countdown"><span id="att-countdown-num">1:00</span><span class="att-countdown-min">left</span></div>
             </div>
             <div class="att-toolbar">
                 <div class="fri-btn-col" id="att-scan-col">
@@ -260,8 +290,17 @@
                     <span class="fri-btn-label">Updated Mark</span>
                 </div>
                 <div class="fri-btn-col hidden" id="updated-attendance-col">
-                    <button class="fri-btn" onclick="openUpdatedRecords('attendance')"><i class="fa-solid fa-user-check"></i></button>
-                    <span class="fri-btn-label">Updated Attendance</span>
+                    <button class="fri-btn" onclick="openUpdatedRecords('attendance')" aria-label="Updated Attendance"><i class="fa-solid fa-user-check"></i></button>
+                    <span class="fri-btn-label">Updated</span>
+                </div>
+                <div class="fri-btn-col" id="att-time-change-col" style="position:relative">
+                    <button class="fri-btn small" type="button" onclick="toggleAttendanceTimePopup(event)" aria-label="Change attendance time"><i class="fa-solid fa-stopwatch"></i></button>
+                    <span class="fri-btn-label">Time</span>
+                    <div id="att-time-popup" class="hidden" style="position:absolute;right:0;top:58px;z-index:180;min-width:145px;padding:9px;background:#111827;border:1px solid #475569;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45)">
+                        <div class="text-xs text-gray-300 font-bold mb-2" id="att-time-popup-title">Class time</div>
+                        <button type="button" onclick="setAttendanceClassDuration(3600)" class="w-full text-left text-sm text-white px-3 py-2 rounded-lg hover:bg-indigo-600">1 hour</button>
+                        <button type="button" onclick="setAttendanceClassDuration(7200)" class="w-full text-left text-sm text-white px-3 py-2 rounded-lg hover:bg-indigo-600">2 hours</button>
+                    </div>
                 </div>
             </div>
             <p id="attendance-mark-hint" class="hidden"></p>
@@ -320,6 +359,7 @@
                 <div class="mt-4"><label class="block text-sm font-medium text-gray-300 mb-1">Class</label>
                     <div class="relative"><input type="text" id="inp-class" readonly autocomplete="off" placeholder="" onclick="toggleClassPicker(event)" class="w-full bg-gray-800/70 backdrop-blur-sm border border-gray-700 shadow-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all text-gray-100 cursor-pointer">
                     <div id="class-picker" class="hidden absolute z-50 left-0 right-0 top-full mt-2 p-2 rounded-xl border border-gray-600 bg-gray-900 shadow-2xl grid grid-cols-4 gap-2"><button type="button" onclick="chooseClass(1,event)" class="class-choice">1</button><button type="button" onclick="chooseClass(2,event)" class="class-choice">2</button><button type="button" onclick="chooseClass(3,event)" class="class-choice">3</button><button type="button" onclick="chooseClass(4,event)" class="class-choice">4</button><button type="button" onclick="chooseClass(5,event)" class="class-choice">5</button><button type="button" onclick="chooseClass(6,event)" class="class-choice">6</button><button type="button" onclick="chooseClass(7,event)" class="class-choice">7</button><button type="button" onclick="chooseClass(8,event)" class="class-choice">8</button></div></div></div>
+                <div class="mt-3"><label class="block text-sm font-medium text-gray-300 mb-2">Attendance Group (Optional)</label><div id="attendance-group-picker" class="grid grid-cols-3 gap-2"><button type="button" data-group="ታዳጊ" onclick="chooseAttendanceGroup('ታዳጊ',event)" class="class-choice">ታዳጊ</button><button type="button" data-group="ማእከላዊያን" onclick="chooseAttendanceGroup('ማእከላዊያን',event)" class="class-choice">ማእከላዊያን</button><button type="button" data-group="የወጣቶች" onclick="chooseAttendanceGroup('የወጣቶች',event)" class="class-choice">የወጣቶች</button></div><p class="text-xs text-gray-500 mt-1">Choose a group to also include this student in that Attendance table.</p></div>
                 <div class="flex gap-3 mt-6">
                     <button onclick="goToStep(1)" class="w-1/3 bg-gray-700/60 backdrop-blur-sm text-white font-semibold py-4 rounded-xl border border-gray-600 shadow-sm active:bg-gray-600 transition-all">Back</button>
                     <button type="button" onclick="finishRegistration()" class="w-2/3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold py-4 rounded-xl active:scale-[0.98] shadow-lg shadow-indigo-500/30 transition-all">Finish</button>
@@ -331,7 +371,7 @@
     <div id="camera-modal">
         <video id="camera-feed" autoplay playsinline muted></video>
         <canvas id="camera-canvas" style="display:none"></canvas>
-        <div id="cam-countdown"><span id="cam-countdown-num">0:15</span></div>
+        <div id="cam-countdown"><span id="cam-countdown-num">1:00</span></div>
         <button class="cam-close-btn" onclick="closeCam()"><i class="fa-solid fa-xmark"></i></button>
         <div style="position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:40px;z-index:10;">
             <button class="cam-action-btn" onclick="document.getElementById('qr-hidden-input').click()" title="Upload QR Image"><i class="fa-solid fa-paperclip"></i></button>
@@ -429,33 +469,20 @@
         </div>
     </div>
 
-    <!-- Circular Attendance Table toggle: bottom of the page -->
-    <button id="attendance-table-fab" type="button" class="attendance-table-fab" onclick="toggleAttendanceTableFab()" aria-label="View Attendance Table" title="View Attendance Table" style="display:none">
-        <i id="attendance-table-fab-icon" class="fa-solid fa-clipboard-check"></i>
-    </button>
-
-    <!-- Navigation hidden in the Attendance-only edition -->
-    <div class="hidden">
-        <button id="nav-class" style="display:none" onclick="switchNavTab('class')" class="w-14 h-14 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg flex items-center justify-center active:scale-90 transition-transform">
+    <!-- Floating Bottom Navigation -->
+    <div class="fixed bottom-6 left-0 w-full z-50 flex justify-center gap-4 sm:gap-6">
+        <button id="nav-class" onclick="switchNavTab('class')" class="w-14 h-14 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg flex items-center justify-center active:scale-90 transition-transform">
             <i class="fa-solid fa-chalkboard-user text-xl"></i>
         </button>
         <button id="nav-attendance" onclick="switchNavTab('attendance')" class="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform">
             <i class="fa-solid fa-clipboard-check text-xl"></i>
         </button>
-        <button id="nav-new" style="display:none" onclick="switchNavTab('new')" class="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform">
+        <button id="nav-new" onclick="switchNavTab('new')" class="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform">
             <i class="fa-solid fa-user-plus text-xl"></i>
         </button>
     </div>
 
-    
-<script>
-        // This standalone app has its own storage namespace, separate from v24.
-        const localStorage = {
-            getItem: (key) => window.localStorage.getItem('fh_mezmur_' + key),
-            setItem: (key, value) => window.localStorage.setItem('fh_mezmur_' + key, value),
-            removeItem: (key) => window.localStorage.removeItem('fh_mezmur_' + key)
-        };
-
+    <script>
         // ============================================================
         //   3.png LOGO POSITION CONTROL — THE CONTROL IS HERE (code ውስጥ, ከላይ ፊትለፊት)
         //   3.png is placed in TWO spots: above Full Name (front card, mini size)
@@ -494,14 +521,14 @@
         });
 
         const ID_LAYOUT = {
-            churchName: { fontSize: "13px", fontWeight: "800", color: "#1e3a8a", marginTop: "10px", marginBottom: "4px", marginLeft: "0px", marginRight: "0px" },
-            classNameText: { fontSize: "14px", fontWeight: "700", color: "#4f46e5", marginTop: "10px", marginBottom: "10px", marginLeft: "0px", marginRight: "20px" },
-            detailsText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "-25px", marginBottom: "0px", marginLeft: "-10px", marginRight: "0px" },
-            profilePic: { width: "96px", height: "96px", borderRadius: "50%", border: "3px #EdB200", ringGap: "4px", marginTop: "-45px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
+            churchName: { fontSize: "13px", fontWeight: "800", color: "#1e3a8a", marginTop: "-5px", marginBottom: "4px", marginLeft: "0px", marginRight: "0px" },
+            classNameText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "65px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
+            detailsText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "65px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
+            profilePic: { width: "96px", height: "96px", borderRadius: "50%", border: "3px #EdB200", borderWidth: "3", borderColor: "#EdB200", borderStyle: "dotted", ringGap: "4px", marginTop: "35px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
             logoAboveName: { size: 28, dx: 0, dy: 0, left: 0, right: 0, up: 0, down: 0 },
-            qrLogo: { size: 40, dx: 0, dy: 0 },
+            qrLogo: { size: 40, dx: 0, dy: 0, left: 0, right: 0, up: 0, down: 0 },
             qrCode: { width: 180, height: 180, bgColor: "transparent", borderRadius: "0px", padding: "0px", marginTop: "0px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px", dotsColor: "#000000", dotsType: "rounded", cornersSquareColor: "#000000", cornersSquareType: "extra-rounded", cornersDotColor: "#000000", cornersDotType: "dot" },
-            emergencyText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelFontSize: "10px", marginTop: "0px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" }
+            emergencyText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelFontSize: "10px", marginTop: "0px", marginBottom: "0px", marginLeft: "-10px", marginRight: "0px" }
         };
 
         // Independent layout controls for downloaded PNG files.
@@ -512,13 +539,13 @@
         // Edit this object to change the page/preview only. It does NOT affect PNG downloads.
         const ID_LAYOUT_preview = {
             churchName: { fontSize: "13px", fontWeight: "800", color: "#1e3a8a", marginTop: "0px", marginBottom: "4px", marginLeft: "0px", marginRight: "0px" },
-            classNameText: { fontSize: "14px", fontWeight: "700", color: "#4f46e5", marginTop: "10px", marginBottom: "10px", marginLeft: "0px", marginRight: "20px" },
-            detailsText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "1px", marginBottom: "0px", marginLeft: "-10px", marginRight: "0px" },
-            profilePic: { width: "96px", height: "96px", borderRadius: "50%", border: "3px #EdB200", ringGap: "4px", marginTop: "-45px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
+            classNameText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "1px", marginBottom: "0px", marginLeft: "-15px", marginRight: "0px" },
+            detailsText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "1px", marginBottom: "0px", marginLeft: "-15px", marginRight: "0px" },
+            profilePic: { width: "96px", height: "96px", borderRadius: "50%", border: "3px #EdB200", borderWidth: "3", borderColor: "#EdB200", borderStyle: "dotted", ringGap: "4px", marginTop: "-45px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
             logoAboveName: { size: 28, dx: 0, dy: 0, left: 8, right: 0, up: 0, down: 0 },
-            qrLogo: { size: 40, dx: 0, dy: 0 },
+            qrLogo: { size: 40, dx: 0, dy: 0, left: 0, right: 0, up: 0, down: 0 },
             qrCode: { width: 180, height: 180, bgColor: "transparent", borderRadius: "0px", padding: "0px", marginTop: "0px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px", dotsColor: "#000000", dotsType: "rounded", cornersSquareColor: "#000000", cornersSquareType: "extra-rounded", cornersDotColor: "#000000", cornersDotType: "dot" },
-            emergencyText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelFontSize: "10px", marginTop: "0px", marginBottom: "0px", marginLeft: "0px", marginRight: "20px" }
+            emergencyText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelFontSize: "10px", marginTop: "0px", marginBottom: "0px", marginLeft: "-10px", marginRight: "0px" }
         };
 
         // ============================================================
@@ -549,6 +576,15 @@
 
         // ---- Shared ID card HTML builders (page = enlarged ID_LAYOUT_preview, preview = compact ID_LAYOUT_preview) ----
         function idQRData(student) { return `ID: ${student.id}\nName: ${student.firstName} ${student.lastName}\nClass: ${student.className}\nPhone: ${student.phone || 'N/A'}`; }
+        function applyQrLogoOffset(svg, logoPos) {
+            if (!svg || !logoPos) return;
+            const logo = svg.querySelector('image');
+            if (!logo) return;
+            const dx = Number(logoPos.dx) || 0, dy = Number(logoPos.dy) || 0;
+            if (dx || dy) logo.setAttribute('transform', `translate(${dx} ${dy})`);
+            else logo.removeAttribute('transform');
+        }
+
         function renderQrInto(containerEl, student, size, layout = ID_LAYOUT) {
             if (!containerEl) return;
             const q = layout.qrCode;
@@ -570,11 +606,11 @@
             qr.append(containerEl);
             const svg = containerEl.querySelector('svg');
             ensureQrViewBox(svg);
-            if (svg) { svg.style.position = 'relative'; svg.style.zIndex = '1'; }
+            if (svg) { svg.style.position = 'relative'; svg.style.zIndex = '1'; applyQrLogoOffset(svg, LP); }
             requestAnimationFrame(() => {
                 const liveSvg = containerEl.querySelector('svg');
                 ensureQrViewBox(liveSvg);
-                if (liveSvg) { liveSvg.style.position = 'relative'; liveSvg.style.zIndex = '1'; }
+                if (liveSvg) { liveSvg.style.position = 'relative'; liveSvg.style.zIndex = '1'; applyQrLogoOffset(liveSvg, LP); }
             });
         }
         // ID template background images: FRONT uses 1.png, BACK uses 2.png (no other names).
@@ -603,9 +639,9 @@
             const P = L.profilePic;
             // Circular photo wrapped in a dotted yellow ring ("yellow line dot circle"),
             // ring separated from the photo by ringGap. Reads style/color from P.border.
-            const bstyle = (String(P.border).match(/dotted|dashed|solid/) || ['dotted'])[0];
-            const bcolor = (String(P.border).match(/#[0-9a-fA-F]{3,8}/) || ['#facc15'])[0];
-            const bw = Math.max(1.5, (parseFloat(P.border) || 3) * K);
+            const bstyle = P.borderStyle || (String(P.border).match(/dotted|dashed|solid/) || ['dotted'])[0];
+            const bcolor = P.borderColor || (String(P.border).match(/#[0-9a-fA-F]{3,8}/) || ['#facc15'])[0];
+            const bw = Math.max(1, (parseFloat(P.borderWidth ?? P.border) || 3) * K);
             const ringGap = Math.max(2, (parseFloat(P.ringGap) || 4) * K);
             const D = Math.round((parseFloat(P.width) || 96) * K);
             const DH = Math.round((parseFloat(P.height) || parseFloat(P.width) || 96) * K);
@@ -674,6 +710,7 @@
             } catch (e) {}
         }
         let base64Image = null;
+        let selectedAttendanceGroup = '';
         let currentStudentId = null;
         const views = document.querySelectorAll('.app-view');
         const navBtns = { 'class': document.getElementById('nav-class'), 'attendance': document.getElementById('nav-attendance'), 'new': document.getElementById('nav-new') };
@@ -681,7 +718,7 @@
         function showModal(title, message) { document.getElementById('modalTitle').innerText = title; document.getElementById('modalMessage').innerText = message; const modal = document.getElementById('customModal'); const content = document.getElementById('modalContent'); modal.classList.remove('hidden'); modal.classList.add('flex'); setTimeout(() => { content.classList.remove('scale-95'); content.classList.add('scale-100'); }, 10); }
         function hideModal() { const modal = document.getElementById('customModal'); const content = document.getElementById('modalContent'); content.classList.remove('scale-100'); content.classList.add('scale-95'); setTimeout(() => { modal.classList.remove('flex'); modal.classList.add('hidden'); }, 200); }
 
-        function initApp() { generateClassButtons(); backToAttendanceModes(); showView('attendance-root'); }
+        function initApp() { generateClassButtons(); switchNavTab('class'); autoOpenFirstStudentID(); }
         // When the APK opens: go directly to the ID of the first student at the top of Class 1
         let _autoOpened = false;
         function autoOpenFirstStudentID() {
@@ -705,38 +742,9 @@
             }); 
             if (tabName === 'class') showView('class-root'); 
             if (tabName === 'attendance') { backToAttendanceModes(); showView('attendance-root'); } 
-            if (tabName === 'new') { showView('new-root'); goToStep(1); } 
+            if (tabName === 'new') { if (!editingStudentId) restoreAttendanceGroupSelection(''); showView('new-root'); goToStep(1); } 
         }
-        function showView(viewId) { views.forEach(v => v.classList.add('hidden')); const target = document.getElementById('view-' + viewId); if(target) { target.classList.remove('hidden'); target.classList.add('fade-in'); document.getElementById('main-container').scrollTop = 0; } updateAttendanceTableFab(viewId); }
-        function updateAttendanceTableFab(viewId) {
-            const fab = document.getElementById('attendance-table-fab');
-            const icon = document.getElementById('attendance-table-fab-icon');
-            if (!fab || !icon) return;
-            const activeId = viewId ? 'view-' + viewId : ([...document.querySelectorAll('.app-view')].find(v => !v.classList.contains('hidden')) || {}).id;
-            const onAttendancePage = activeId === 'view-attendance-root' || activeId === 'view-attendance-list';
-            fab.style.display = onAttendancePage ? 'flex' : 'none';
-            const picker = document.getElementById('attendance-class-picker');
-            const isReturning = activeId === 'view-attendance-list' || (activeId === 'view-attendance-root' && picker && !picker.classList.contains('hidden'));
-            fab.classList.toggle('return-mode', !!isReturning);
-            icon.className = isReturning ? 'fa-solid fa-arrow-left' : 'fa-solid fa-clipboard-check';
-            fab.setAttribute('aria-label', isReturning ? 'Return to Attendance page' : 'View Attendance Table');
-            fab.title = isReturning ? 'Return to Attendance page' : 'View Attendance Table';
-        }
-        function toggleAttendanceTableFab() {
-            const active = [...document.querySelectorAll('.app-view')].find(v => !v.classList.contains('hidden'));
-            if (!active) return;
-            if (active.id === 'view-attendance-list') {
-                backToAttendanceModes();
-                showView('attendance-root');
-                return;
-            }
-            if (active.id === 'view-attendance-root') {
-                const picker = document.getElementById('attendance-class-picker');
-                if (picker && !picker.classList.contains('hidden')) backToAttendanceModes();
-                else selectAttendanceMode('attendance');
-                updateAttendanceTableFab('attendance-root');
-            }
-        }
+        function showView(viewId) { views.forEach(v => v.classList.add('hidden')); const target = document.getElementById('view-' + viewId); if(target) { target.classList.remove('hidden'); target.classList.add('fade-in'); document.getElementById('main-container').scrollTop = 0; } }
         function generateClassButtons() {
             const classContainer = document.getElementById('class-buttons-container');
             const attContainer = document.getElementById('attendance-buttons-container');
@@ -772,7 +780,6 @@
         // Class 9, 10 and 11 open their Attendance tables directly from the
         // Attendance home screen; they are not part of the Mark/class picker.
         function openDirectAttendanceClass(classNum) {
-            if (Number(classNum) < 1 || Number(classNum) > 8) return;
             attendanceMode = 'attendance';
             const attContainer = document.getElementById('attendance-buttons-container');
             if (attContainer) attContainer.dataset.mode = 'attendance';
@@ -795,7 +802,6 @@
                 // Class 9, 10 and 11 are available only in Attendance, not Mark.
                 btn.classList.toggle('hidden', attendanceMode === 'mark' && classNumber > 8);
             });
-            updateAttendanceTableFab('attendance-root');
         }
         function backToAttendanceModes() {
             const actions = document.getElementById('attendance-mode-actions');
@@ -805,7 +811,6 @@
             attendanceMode = 'attendance';
             const attContainer = document.getElementById('attendance-buttons-container');
             if (attContainer) attContainer.dataset.mode = 'attendance';
-            updateAttendanceTableFab('attendance-root');
         }
 
         function openClassStudents(classNum) { document.getElementById('class-list-title').innerText = `Class ${classNum}`; const container = document.getElementById('class-students-container'); container.innerHTML = ''; const classStudents = students.filter(s => getCleanClassNumber(s.className) == classNum); if (classStudents.length === 0) { container.innerHTML = `<p class="text-gray-400 text-center py-10 bg-gray-800/50 rounded-2xl border border-gray-700">No students found in this class.</p>`; } else { classStudents.forEach(student => { const btn = document.createElement('button'); btn.className = "w-full text-left px-4 py-4 rounded-2xl bg-gray-800/60 backdrop-blur-md border border-gray-700 shadow-sm active:bg-gray-700 font-medium text-gray-100 flex items-center gap-3 transition-all"; let avatar = `<div class="w-10 h-10 rounded-full bg-indigo-900/50 text-indigo-300 flex items-center justify-center font-bold text-sm shrink-0">${student.firstName.charAt(0)}</div>`; if (student.pic) avatar = `<img src="${student.pic}" class="w-10 h-10 rounded-full object-cover shrink-0" onerror="this.src='https://placehold.co/100x100/6366f1/ffffff?text=${student.firstName.charAt(0)}'">`; btn.innerHTML = `${avatar} <span class="font-semibold">${student.firstName} ${student.lastName}</span>`; btn.onclick = () => openStudentDetail(student.id); container.appendChild(btn); }); } showView('class-list'); }
@@ -904,81 +909,64 @@
                 { id: 'id-preview-layout-fields', layout: ID_LAYOUT_preview, kind: 'preview' },
                 { id: 'id-download-layout-fields', layout: ID_LAYOUT, kind: 'download' }
             ];
-
             configs.forEach(cfg => {
                 const host = document.getElementById(cfg.id);
                 if (!host) return;
-
                 const fields = [];
-                // Keep position controls only for every layout section.
-                // Left/Right map to marginLeft/marginRight; Up/Down map to
-                // marginTop/marginBottom. Text size, colors, fonts, dimensions,
-                // QR styling, and all other controls are hidden from both panels.
-                const positionProps = [
-                    ['left', 'Left'],
-                    ['right', 'Right'],
-                    ['up', 'Up'],
-                    ['down', 'Down'],
-                    ['marginLeft', 'Left'],
-                    ['marginRight', 'Right'],
-                    ['marginTop', 'Up'],
-                    ['marginBottom', 'Down']
-                ];
-
+                // Keep the existing four-way position controls and expose only the
+                // requested logo, QR, profile size and profile-border properties.
                 Object.keys(cfg.layout).forEach(section => {
                     const values = cfg.layout[section];
                     if (!values || typeof values !== 'object') return;
-                    positionProps.forEach(([prop, label]) => {
-                        const value = values[prop];
-                        if (value === undefined || value === null) return;
-                        fields.push({ section, prop, value, label });
+                    ['marginLeft','marginRight','marginTop','marginBottom'].forEach(prop => {
+                        if (values[prop] !== undefined) fields.push({section, prop, value:values[prop]});
                     });
                 });
-
+                const extras = {
+                    logoAboveName: ['size','left','right','up','down'],
+                    qrLogo: ['size','left','right','up','down'],
+                    qrCode: ['width','height'],
+                    profilePic: ['width','height','borderWidth','borderColor','borderStyle']
+                };
+                Object.entries(extras).forEach(([section, props]) => props.forEach(prop => {
+                    const values = cfg.layout[section];
+                    if (values && values[prop] !== undefined) fields.push({section, prop, value:values[prop]});
+                }));
                 host.innerHTML = fields.map((f, index) => {
-                    const path = `${f.section}.${f.prop}`;
-                    const label = path.replace(/([A-Z])/g, ' $1');
-                    return `<div class="id-layout-field"><label for="${cfg.kind}-layout-${index}">${escapeHTML(label)}</label><input id="${cfg.kind}-layout-${index}" data-section="${escapeHTML(f.section)}" data-prop="${escapeHTML(f.prop)}" value="${escapeHTML(String(f.value))}" type="text" autocomplete="off" inputmode="decimal"></div>`;
+                    const label = `${f.section} ${f.prop}`.replace(/([A-Z])/g, ' $1');
+                    const isColor = /Color$/.test(f.prop);
+                    const isStyle = f.prop === 'borderStyle';
+                    const inputType = isColor ? 'text' : 'text';
+                    return `<div class="id-layout-field"><label for="${cfg.kind}-layout-${index}">${escapeHTML(label)}</label><input id="${cfg.kind}-layout-${index}" data-section="${escapeHTML(f.section)}" data-prop="${escapeHTML(f.prop)}" value="${escapeHTML(String(f.value))}" type="${inputType}" autocomplete="off" inputmode="${isColor || isStyle ? 'text' : 'decimal'}"></div>`;
                 }).join('');
-
                 host.querySelectorAll('input[data-section]').forEach(input => {
                     const applyValue = (finalize = false) => {
-                        const section = input.dataset.section;
-                        const prop = input.dataset.prop;
-                        const oldValue = cfg.layout[section][prop];
-                        const raw = input.value.trim();
-
-                        // Keep the previous valid value while the user temporarily clears a field.
-                        if (raw === '') return;
-
+                        const section = input.dataset.section, prop = input.dataset.prop;
+                        const oldValue = cfg.layout[section][prop], raw = input.value.trim();
+                        if (!raw) return;
                         let value = raw;
                         if (typeof oldValue === 'number') {
-                            const parsed = Number(raw);
-                            if (!Number.isFinite(parsed)) return;
-                            value = parsed;
-                        } else if (typeof oldValue === 'string') {
+                            const parsed = Number(raw); if (!Number.isFinite(parsed)) return; value = parsed;
+                        } else if (typeof oldValue === 'string' && !/Color$/.test(prop) && prop !== 'borderStyle') {
                             const oldMatch = oldValue.match(/^\s*(-?\d+(?:\.\d+)?)(px|%|rem|pt|em|vh|vw)?\s*$/i);
                             const newMatch = raw.match(/^\s*(-?\d+(?:\.\d+)?)(px|%|rem|pt|em|vh|vw)?\s*$/i);
-                            if (newMatch) {
-                                const unit = newMatch[2] || (oldMatch ? oldMatch[2] : '');
-                                value = newMatch[1] + unit;
-                            }
+                            if (newMatch) value = newMatch[1] + (newMatch[2] || (oldMatch ? oldMatch[2] : ''));
+                            else if (prop === 'borderStyle' && ['solid','dashed','dotted'].includes(raw.toLowerCase())) value = raw.toLowerCase();
+                            else if (/Color$/.test(prop) && /^#[0-9a-f]{3,8}$/i.test(raw)) value = raw;
+                            else if (/Color$/.test(prop)) return;
                         }
-
                         cfg.layout[section][prop] = value;
-
+                        // Keep legacy composite border string synchronized for old render paths.
+                        if (section === 'profilePic' && ['borderWidth','borderColor','borderStyle'].includes(prop)) {
+                            const P = cfg.layout.profilePic;
+                            P.border = `${P.borderWidth || 3}px ${P.borderStyle || 'dotted'} ${P.borderColor || '#EdB200'}`;
+                        }
                         if (cfg.kind === 'preview') {
                             ID_PAGE_LAYOUT = scaleIDLayout(ID_LAYOUT_preview, ID_PAGE_K);
                             refreshIDLayoutImmediately(ID_LAYOUT_preview, 'preview');
-                        } else {
-                            refreshIDLayoutImmediately(ID_LAYOUT, 'download');
                         }
-
-                        // Normalize only when editing is committed; never rebuild the input
-                        // while typing, so focus and cursor position remain stable.
                         if (finalize) input.value = String(value);
                     };
-
                     input.addEventListener('input', () => applyValue(false));
                     input.addEventListener('change', () => applyValue(true));
                     input.addEventListener('blur', () => applyValue(true));
@@ -1047,7 +1035,7 @@
             currentClass = classNum;
             attendanceMode = editMode ? 'mark' : 'attendance';
             document.getElementById('attendance-list-title').innerText =
-                `Class ${classNum} ${editMode ? 'Mark' : 'Attendance'}`;
+                `${attendanceBucketLabel(classNum)} ${editMode ? 'Mark' : 'Attendance'}`;
             const tableBody = document.getElementById('attendance-table-body');
             if (tableBody) {
                 tableBody.dataset.activeClass = String(classNum);
@@ -1400,6 +1388,7 @@
             document.getElementById('inp-emer-name').value = student.emerName || '';
             document.getElementById('inp-emer-phone').value = student.emerPhone || '';
             document.getElementById('inp-class').value = student.className || '';
+            restoreAttendanceGroupSelection(student.attendanceGroup || '');
             base64Image = student.pic || null;
             const previewBox = document.getElementById('img-preview-box');
             if (student.pic) {
@@ -1450,6 +1439,21 @@
             const picker = document.getElementById('class-picker');
             if (picker) picker.classList.add('hidden');
         }
+        const ATTENDANCE_GROUP_CLASS = { 'የወጣቶች': 9, 'ማእከላዊያን': 10, 'ታዳጊ': 11 };
+        function attendanceGroupClassNumber(group) { return Number(ATTENDANCE_GROUP_CLASS[String(group || '').trim()] || 0); }
+        function attendanceBucketForStudent(student) { return attendanceGroupClassNumber(student && student.attendanceGroup) || Number(getCleanClassNumber(student && student.className) || 0); }
+        function attendanceBucketLabel(classNum) { const n = Number(classNum); return n === 9 ? 'የወጣቶች' : n === 10 ? 'ማእከላዊያን' : n === 11 ? 'ታዳጊ' : `Class ${n}`; }
+        function chooseAttendanceGroup(group, e) {
+            if (e) e.stopPropagation();
+            selectedAttendanceGroup = Object.prototype.hasOwnProperty.call(ATTENDANCE_GROUP_CLASS, group) ? group : '';
+            document.querySelectorAll('#attendance-group-picker [data-group]').forEach(btn => {
+                const active = btn.dataset.group === selectedAttendanceGroup;
+                btn.style.background = active ? '#4f46e5' : '#1f2937';
+                btn.style.borderColor = active ? '#a5b4fc' : '#4b5563';
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+        function restoreAttendanceGroupSelection(group) { selectedAttendanceGroup = group || ''; chooseAttendanceGroup(selectedAttendanceGroup); }
         document.addEventListener('click', () => {
             const picker = document.getElementById('class-picker');
             if (picker) picker.classList.add('hidden');
@@ -1513,6 +1517,7 @@
                 emerName: valueOf('inp-emer-name'),
                 emerPhone: valueOf('inp-emer-phone'),
                 className: cClass,
+                attendanceGroup: selectedAttendanceGroup,
                 pic: base64Image
             };
 
@@ -1677,9 +1682,11 @@
             if (!st) { notify('Student not found!'); return 1000; }
             const sess = currentClass != null ? scanSessions[currentClass] : null;
             if (!sess) { notify('No active scan session'); return 1000; }
-            const sCls = getCleanClassNumber(st.className);
-            if (String(sCls) !== String(sess.classNum)) {
-                notify(`${st.firstName} is in Class ${sCls}, not Class ${sess.classNum}`);
+            const actualClass = Number(getCleanClassNumber(st.className));
+            const groupClass = attendanceGroupClassNumber(st.attendanceGroup);
+            const matchesSession = Number(sess.classNum) >= 9 && Number(sess.classNum) <= 11 ? groupClass === Number(sess.classNum) : actualClass === Number(sess.classNum);
+            if (!matchesSession) {
+                notify(`${st.firstName} is not in ${attendanceBucketLabel(sess.classNum)}`);
                 return 1200;
             }
             const d = getAttendanceData(); // QR scanner records Attendance separately from manual Marks
@@ -1689,13 +1696,14 @@
                 notify(`Duplicate! ${st.firstName} already marked M${sess.mark}`);
                 return 1000;
             }
-            const firstScan = !sess.end;
-            const rem = firstScan ? SCAN_WINDOW_SEC : (sess.end - Date.now()) / 1000;
-            const score = rem >= 10 ? 5 : 3;
+            const duration = Number(sess.duration) || getClassDuration(sess.classNum);
+            const rem = Math.max(0, (sess.end - Date.now()) / 1000);
+            let score = 1;
+            if (duration === 3600) score = rem >= 2400 ? 5 : (rem >= 1200 ? 3 : 1);
+            else score = rem >= 5400 ? 5 : (rem >= 3600 ? 3 : 1);
             d[st.id][idx] = String(score);
             saveAttendanceData(d);
             sess.scanned[st.id] = 1;
-            if (firstScan) { sess.end = Date.now() + SCAN_WINDOW_SEC * 1000; startCountdownUI(sess); } // countdown starts on first success
             persistSession();
             if ('vibrate' in navigator) navigator.vibrate(300);
             updateMarkCellUI(st.id, sess.mark, String(score), null, 'attendance');
@@ -1785,8 +1793,8 @@
             ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, ID_CARD_W - 2, ID_CARD_H - 2);
         }
 
-        async function composeIDFace(student, side, qrSvgEl) {
-            const L = ID_LAYOUT, S = ID_S, W = ID_CARD_W, H = ID_CARD_H;
+        async function composeIDFace(student, side, qrSvgEl, layout = ID_LAYOUT) {
+            const L = layout, S = ID_S, W = ID_CARD_W, H = ID_CARD_H;
             const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
             const ctx = cv.getContext('2d');
             roundRectPath(ctx, 0, 0, W, H, 32); ctx.save(); ctx.clip();
@@ -1799,6 +1807,8 @@
             const emergencyFontSize = Math.max(1, parseFloat(L.emergencyText.fontSize) || 11);
             const emergencyLabelFontSize = Math.max(1, parseFloat(L.emergencyText.labelFontSize) || 10);
             const emergencyFontWeight = L.emergencyText.fontWeight || '600';
+            // Read the latest numeric offsets from the selected layout during each PNG render.
+            const px = (obj, key) => { const n = parseFloat(obj && obj[key]); return Number.isFinite(n) ? n : 0; };
             try { await Promise.all([
                 document.fonts.load(`${churchFontWeight} ${churchFontSize * S}px Inter`),
                 document.fonts.load(`${detailsFontWeight} ${detailsFontSize * S}px Inter`),
@@ -1813,20 +1823,22 @@
                 ctx.font = `${churchFontWeight} ${churchFontSize * S}px Inter, sans-serif`;
                 ctx.letterSpacing = '1.5px';
                 ctx.fillStyle = L.churchName.color;
-                let y = PAD + parseInt(L.churchName.marginTop) * S;
+                let y = PAD + px(L.churchName, 'marginTop') * S;
                 const lhC = churchFontSize * S * 1.2;
                 const LPHeader = getLogoPos('front', L);
                 const logoHeaderS = LPHeader.size * S;
                 const headerLogoW = ID_LOGO_IMG ? logoHeaderS + 10 * S : 0;
+                const churchLeft = PAD + px(L.churchName, 'marginLeft') * S;
+                const churchRight = PAD + px(L.churchName, 'marginRight') * S;
                 if (ID_LOGO_IMG) {
                     const ir = Math.min(logoHeaderS / ID_LOGO_IMG.naturalWidth, logoHeaderS / ID_LOGO_IMG.naturalHeight);
-                    ctx.drawImage(ID_LOGO_IMG, PAD + LPHeader.dx * S, y + LPHeader.dy * S, ID_LOGO_IMG.naturalWidth * ir, ID_LOGO_IMG.naturalHeight * ir);
+                    ctx.drawImage(ID_LOGO_IMG, churchLeft + LPHeader.dx * S, y + LPHeader.dy * S, ID_LOGO_IMG.naturalWidth * ir, ID_LOGO_IMG.naturalHeight * ir);
                 }
-                const titleX = PAD + headerLogoW;
-                const titleW = W - PAD * 2 - headerLogoW;
+                const titleX = churchLeft + headerLogoW;
+                const titleW = Math.max(20, W - PAD - churchRight - titleX);
                 wrapTextLines(ctx, ID_CHURCH_TITLE, titleW).forEach(ln => { ctx.fillText(ln, titleX, y); y += lhC; });
                 ctx.letterSpacing = '0px';
-                const headerBottom = y + parseInt(L.churchName.marginBottom) * S;
+                const headerBottom = y + px(L.churchName, 'marginBottom') * S;
 
                 // LEFT: all fields (Full Name, Age, Phone, Sex, Class) —
                 // RIGHT: circular photo with a dotted yellow ring (yellow line dot circle).
@@ -1837,9 +1849,14 @@
                     ['Sex :', student.sex || 'N/A', L.detailsText],
                     ['Class :', student.className || 'N/A', L.classNameText]
                 ];
-                ctx.font = `${detailsFontWeight} ${detailsFontSize * S}px Inter, sans-serif`;
-                const rowLh = detailsFontSize * S * 1.5, rowGap = 4 * S;
-                const detailsH = rows.length * rowLh + (rows.length - 1) * rowGap;
+                const rowGap = 4 * S;
+                const rowMetrics = rows.map(r => {
+                    const style = r[2] || L.detailsText;
+                    const fs = Math.max(1, parseFloat(style.fontSize) || detailsFontSize);
+                    const isDetailsBlock = style === L.detailsText;
+                    return { style, fs, top: isDetailsBlock ? 0 : px(style, 'marginTop') * S, bottom: isDetailsBlock ? 0 : px(style, 'marginBottom') * S, height: fs * S * 1.5 };
+                });
+                const detailsH = rowMetrics.reduce((sum, m) => sum + m.top + m.height + m.bottom, 0) + (rows.length - 1) * rowGap;
                 // 3.png mini logo above Full Name (top of the left details column)
                 const LPF = getLogoPos('front', L);
                 const logoBoxS = LPF.size * S;
@@ -1854,7 +1871,8 @@
                 const blockY = zoneTop + Math.max((zoneBottom - zoneTop - blockH) / 2, 0) - 65 * S;
 
                 const picImg = await loadImgSafe(student.pic);
-                const wrapX = W - PAD - wrapS, wrapY = blockY + (blockH - wrapS) / 2;
+                const wrapX = W - PAD - wrapS - px(L.profilePic, 'marginRight') * S + px(L.profilePic, 'marginLeft') * S;
+                const wrapY = blockY + (blockH - wrapS) / 2 + px(L.profilePic, 'marginTop') * S - px(L.profilePic, 'marginBottom') * S;
                 const picX = wrapX + ringGap + ringW, picY = wrapY + ringGap + ringW;
                 const pcx = picX + photoS / 2, pcy = picY + photoS / 2;
                 ctx.save(); ctx.beginPath(); ctx.arc(pcx, pcy, photoS / 2, 0, Math.PI * 2); ctx.clip();
@@ -1873,33 +1891,40 @@
                 if (ringStyle !== 'solid') { ctx.setLineDash([0.1, ringW * 3]); ctx.lineCap = 'round'; }
                 ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
 
-                const detX = PAD + (parseFloat(L.detailsText.marginLeft) || 0) * S, labW = parseInt(L.detailsText.labelWidth) * S;
-                const valX = detX + labW, valMaxW = wrapX - 24 - valX;
-                const colTop = blockY + (blockH - colH) / 2;
+                const detX = PAD + px(L.detailsText, 'marginLeft') * S;
+                const detRight = px(L.detailsText, 'marginRight') * S;
+                const labW = (parseFloat(L.detailsText.labelWidth) || 80) * S;
+                const valX = detX + labW, valMaxW = Math.max(10, wrapX - 24 - detRight - valX);
+                const colTop = blockY + (blockH - colH) / 2 + px(L.detailsText, 'marginTop') * S - px(L.detailsText, 'marginBottom') * S;
                 let ry = colTop + logoH;
-                rows.forEach(r => {
-                    const style = r[2] || L.detailsText;
-                    const fs = Math.max(1, parseFloat(style.fontSize) || detailsFontSize);
+                rows.forEach((r, i) => {
+                    const m = rowMetrics[i], style = m.style, fs = m.fs;
                     const fw = style.fontWeight || detailsFontWeight;
+                    const rowX = detX + (style === L.detailsText ? 0 : px(style, 'marginLeft') * S);
+                    const rowRight = style === L.detailsText ? detRight : px(style, 'marginRight') * S;
+                    const rowValueX = rowX + labW;
+                    const rowValueMaxW = Math.max(10, wrapX - 24 - rowRight - rowValueX);
+                    ry += m.top;
                     ctx.textAlign = 'left'; ctx.font = `${fw} ${fs * S}px Inter, sans-serif`;
-                    ctx.fillStyle = style.labelColor || L.detailsText.labelColor; ctx.fillText(r[0], detX, ry);
-                    ctx.fillStyle = style.color || L.detailsText.color; ctx.fillText(truncateToWidth(ctx, r[1], valMaxW), valX, ry);
-                    ry += fs * S * 1.5 + rowGap;
+                    ctx.fillStyle = style.labelColor || L.detailsText.labelColor; ctx.fillText(r[0], rowX, ry);
+                    ctx.fillStyle = style.color || L.detailsText.color; ctx.fillText(truncateToWidth(ctx, r[1], rowValueMaxW), rowValueX, ry);
+                    ry += m.height + m.bottom + rowGap;
                 });
             } else {
                 const PADB = 24 * S;
                 const qrW = Math.max(1, parseFloat(L.qrCode.width) || 180) * S;
                 const qrH = Math.max(1, parseFloat(L.qrCode.height) || 180) * S;
-                const qrX = W - PADB - qrW - (parseFloat(L.qrCode.marginRight) || 0) * S;
+                const qrX = W - PADB - qrW - px(L.qrCode, 'marginRight') * S + px(L.qrCode, 'marginLeft') * S;
                 const qrSize = qrW;
-                const emX = PADB, emMaxW = qrX - emX - 32;
+                const emX = PADB + px(L.emergencyText, 'marginLeft') * S;
+                const emMaxW = Math.max(10, qrX - emX - 32 - px(L.emergencyText, 'marginRight') * S);
                 const groups = [
                     ['Emergency Name :', student.emerName || 'N/A'],
                     ['Phone :', student.emerPhone || 'N/A']
                 ];
                 const labH = emergencyLabelFontSize * S * 1.2, valH = emergencyFontSize * S * 1.5, grpGap = 12 * S;
                 const blockH = groups.length * (labH + 4 + valH) + (groups.length - 1) * grpGap;
-                let gy = (H - blockH) / 2;
+                let gy = (H - blockH) / 2 + px(L.emergencyText, 'marginTop') * S - px(L.emergencyText, 'marginBottom') * S;
                 groups.forEach(g => {
                     ctx.textAlign = 'left'; ctx.font = `${emergencyFontWeight} ${emergencyLabelFontSize * S}px Inter, sans-serif`;
                     ctx.letterSpacing = '1px';
@@ -1913,7 +1938,7 @@
                     gy += valH + grpGap;
                 });
                 const qrImg = await svgToImg(qrSvgEl);
-                const qy = (H - qrH) / 2 + (parseFloat(L.qrCode.marginTop) || 0) * S;
+                const qy = (H - qrH) / 2 + px(L.qrCode, 'marginTop') * S - px(L.qrCode, 'marginBottom') * S;
                 if (qrImg) { ctx.imageSmoothingEnabled = true; ctx.drawImage(qrImg, qrX, qy, qrW, qrH); }
                 // The QR SVG already contains 3.png with transparent background and a cleared center gap.
                 if (!ID_LOGO_IMG) {
@@ -1960,6 +1985,7 @@
                 qr.append(holder);
                 await new Promise(resolve => setTimeout(resolve, 250));
                 const svg = holder.querySelector('svg');
+                if (svg) applyQrLogoOffset(svg, LP);
                 return svg ? svg.cloneNode(true) : null;
             } finally { holder.remove(); }
         }
@@ -1967,17 +1993,19 @@
         async function downloadIDCards() {
             const student = students.find(s => s.id === currentStudentId);
             if (!student) return;
+            // Freeze the latest PNG settings for this download so both sides use the same values.
+            const downloadLayout = JSON.parse(JSON.stringify(ID_LAYOUT));
             const btn = document.getElementById('download-id-btn');
             btn.disabled = true;
             try {
                 btn.innerText = 'Generating Front...';
-                const front = await composeIDFace(student, 'front', null);
+                const front = await composeIDFace(student, 'front', null, downloadLayout);
                 triggerPngDownload(front, `Student_ID_Front_${student.id}.png`);
                 await new Promise(r => setTimeout(r, 700));
                 btn.innerText = 'Generating Back...';
                 // Download QR is generated from the independent download ID_LAYOUT.
-                const qrSvg = await buildQrSvgForLayout(student, ID_LAYOUT);
-                const back = await composeIDFace(student, 'back', qrSvg);
+                const qrSvg = await buildQrSvgForLayout(student, downloadLayout);
+                const back = await composeIDFace(student, 'back', qrSvg, downloadLayout);
                 triggerPngDownload(back, `Student_ID_Back_${student.id}.png`);
             } catch (err) {
                 console.error("Download Error:", err);
@@ -2084,7 +2112,35 @@
         // ============================================================
         //        FRIDAY-STYLE SCAN SESSION, COUNTDOWN & SCORING
         // ============================================================
-        const SCAN_WINDOW_SEC = 15; // scan session length (seconds)
+        const DEFAULT_CLASS_DURATION_SEC = 3600;
+        let classScanDurations = (() => { try { return JSON.parse(localStorage.getItem('churchAttClassDurations') || '{}') || {}; } catch(e) { return {}; } })();
+        function getClassDuration(classNum) { return Number(classScanDurations[String(classNum)]) === 7200 ? 7200 : 3600; }
+        function toggleAttendanceTimePopup(event) {
+            if (event) event.stopPropagation();
+            if (currentClass == null) { showToastApp('Select a class first'); return; }
+            const popup = document.getElementById('att-time-popup');
+            const title = document.getElementById('att-time-popup-title');
+            if (title) title.textContent = `${attendanceBucketLabel(currentClass)} · ${getClassDuration(currentClass) / 3600} hour`;
+            if (popup) popup.classList.toggle('hidden');
+        }
+        function setAttendanceClassDuration(seconds) {
+            if (currentClass == null) return;
+            const duration = Number(seconds) === 7200 ? 7200 : 3600;
+            classScanDurations[String(currentClass)] = duration;
+            try { localStorage.setItem('churchAttClassDurations', JSON.stringify(classScanDurations)); } catch(e) {}
+            const active = scanSessions[currentClass];
+            if (active) {
+                if (active.timer) clearInterval(active.timer);
+                active.duration = duration;
+                active.startedAt = Date.now();
+                active.end = active.startedAt + duration * 1000;
+                startCountdownUI(active);
+                persistSession();
+            }
+            const popup = document.getElementById('att-time-popup');
+            if (popup) popup.classList.add('hidden');
+            showToastApp(`${attendanceBucketLabel(currentClass)} timer set to ${duration / 3600} hour${duration === 7200 ? 's' : ''}`);
+        }
         const MARK_COLORS = { '5': '#00ff9d', '3': '#2196F3', '2': '#FFEB3B', '1': '#34d399', '0': '#ff4d4d' };
         let currentClass = null;
         // Per-class scan sessions: every class scans INDEPENDENTLY at the same time.
@@ -2109,13 +2165,13 @@
             if (cameraModal.classList.contains('active')) showCamToast(msg); else showToastApp(msg);
         }
         function classStudentsOf(n) {
-            const wantedText = getCleanClassNumber(n);
-            const wanted = Number(wantedText);
-            if (!wantedText || !Number.isInteger(wanted) || wanted < 1) return [];
-            return students.filter(s => {
-                const classText = getCleanClassNumber(s.className);
-                return classText !== '' && Number(classText) === wanted;
-            });
+            const wanted = Number(getCleanClassNumber(n));
+            if (!Number.isInteger(wanted) || wanted < 1) return [];
+            if (wanted >= 9 && wanted <= 11) {
+                const groupName = Object.keys(ATTENDANCE_GROUP_CLASS).find(name => ATTENDANCE_GROUP_CLASS[name] === wanted);
+                return students.filter(s => String(s.attendanceGroup || '') === groupName);
+            }
+            return students.filter(s => Number(getCleanClassNumber(s.className)) === wanted);
         }
         function maxMarkOfClass(n, mode = getActiveAttendanceMode()) {
             const d = getDataForMode(mode); let mx = 0;
@@ -2139,14 +2195,18 @@
             }
             return 27;
         }
-        function fmtCountdown(sec) { return `0:${String(Math.max(0, sec)).padStart(2, '0')}`; }
+        function fmtCountdown(sec) {
+            const total = Math.max(0, Math.ceil(sec));
+            const hours = Math.floor(total / 3600), minutes = Math.floor((total % 3600) / 60), seconds = total % 60;
+            return hours > 0 ? `${hours}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}` : `${minutes}:${String(seconds).padStart(2,'0')}`;
+        }
 
         // ---- Session persistence (survives page reload) — ALL classes at once ----
         function persistSession() {
             const out = {};
             Object.keys(scanSessions).forEach(cn => {
                 const s = scanSessions[cn];
-                out[cn] = { classNum: s.classNum, mark: s.mark, end: s.end, scanned: Object.keys(s.scanned) };
+                out[cn] = { classNum: s.classNum, mark: s.mark, end: s.end, startedAt: s.startedAt || null, duration: s.duration || getClassDuration(s.classNum), scanned: Object.keys(s.scanned) };
             });
             try {
                 if (Object.keys(out).length) localStorage.setItem('churchAttSessions', JSON.stringify(out));
@@ -2200,9 +2260,12 @@
             if (!classStudentsOf(classNum).length) { showToastApp('No students in this class'); return false; }
             const mark = nextIncompleteMarkOfClass(classNum);
             if (mark > 26) { showToastApp('All 26 marks are filled for this class'); return false; }
-            // Countdown does NOT start here — it starts on the first successful scan
-            scanSessions[classNum] = { classNum, mark, end: null, scanned: {}, timer: null };
+            // Each class timer starts immediately and is independent of every other class.
+            const duration = getClassDuration(classNum);
+            const startedAt = Date.now();
+            scanSessions[classNum] = { classNum, mark, duration, startedAt, end: startedAt + duration * 1000, scanned: {}, timer: null };
             persistSession();
+            startCountdownUI(scanSessions[classNum]);
             updateScanBtnUI();
             return true;
         }
@@ -2257,13 +2320,10 @@
                 const resumeMark = nextIncompleteMarkOfClass(st.classNum);
                 if (resumeMark > 26) { return; }
                 st.mark = resumeMark;
-                if (st.end === null || st.end === undefined) {
-                    // waiting session (no successful scan yet) — restore without countdown
-                    const s = { classNum: st.classNum, mark: st.mark, end: null, scanned: {}, timer: null };
-                    (st.scanned || []).forEach(id => s.scanned[id] = 1);
-                    scanSessions[cn] = s;
-                } else if (st.end > Date.now()) {
-                    const s = { classNum: st.classNum, mark: st.mark, end: st.end, scanned: {}, timer: null };
+                const duration = Number(st.duration) === 7200 ? 7200 : getClassDuration(st.classNum);
+                const end = (st.end === null || st.end === undefined) ? Date.now() + duration * 1000 : st.end;
+                if (end > Date.now()) {
+                    const s = { classNum: st.classNum, mark: st.mark, duration, startedAt: st.startedAt || (end - duration * 1000), end, scanned: {}, timer: null };
                     (st.scanned || []).forEach(id => s.scanned[id] = 1);
                     scanSessions[cn] = s;
                     startCountdownUI(s);
@@ -2301,7 +2361,7 @@
         function updateRowTotalsUI(row) {
             let t = 0; for (let i = 3; i <= 28; i++) t += parseInt(row.cells[i].dataset.value || '0') || 0;
             const st = students.find(x => x.id === row.dataset.sid);
-            const cls = st ? getCleanClassNumber(st.className) : currentClass;
+            const cls = currentClass;
             const mx = Math.max(maxMarkOfClass(cls, getActiveAttendanceMode()), 1);
             row.cells[29].textContent = t; row.cells[29].style.color = '#a5b4fc';
             row.cells[30].textContent = ((t / (mx * 50)) * 100).toFixed(1); row.cells[30].style.color = '#a5b4fc';
@@ -2373,14 +2433,14 @@
         //        live-rendered via onValue, and queued offline.
         // ============================================================
         const firebaseConfig = {
-            apiKey: "AIzaSyD04fHNxP6e4WHIPszeYjDKgvXQuH5LSyI",
-            authDomain: "fre-haymanot-mezmur.firebaseapp.com",
-            databaseURL: "https://fre-haymanot-mezmur-default-rtdb.firebaseio.com",
-            projectId: "fre-haymanot-mezmur",
-            storageBucket: "fre-haymanot-mezmur.firebasestorage.app",
-            messagingSenderId: "221261482893",
-            appId: "1:221261482893:web:68b4424089ac07df524bc4",
-            measurementId: "G-C8GM2XFWEX"
+            apiKey: "AIzaSyCMRTFoqIbgPGROK37ZPgiV_aYr7vqmIxU",
+            authDomain: "fre-haymanot.firebaseapp.com",
+            databaseURL: "https://fre-haymanot-default-rtdb.firebaseio.com",
+            projectId: "fre-haymanot",
+            storageBucket: "fre-haymanot.firebasestorage.app",
+            messagingSenderId: "955601767630",
+            appId: "1:955601767630:web:005b7f0d8a9f0dde7a549f",
+            measurementId: "G-BBB77HK26W"
         };
 
         let fb = null, fbReady = false, unsubscribeHistory = null, unsubscribeStudents = null, unsubscribeAtt = null, unsubscribeMarks = null, applyingRemote = false;
@@ -2390,15 +2450,15 @@
             try {
                 const fa = await import("https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js");
                 const fdb = await import("https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js");
-                const app = fa.initializeApp(firebaseConfig, 'FreeHaymanotMezmurAttendance');
+                const app = fa.initializeApp(firebaseConfig);
                 const db = fdb.getDatabase(app);
                 try { const fan = await import("https://www.gstatic.com/firebasejs/13.2.0/firebase-analytics.js"); fan.getAnalytics(app); } catch (e) { /* analytics is optional */ }
                 fb = {
                     ref: fdb.ref, push: fdb.push, onValue: fdb.onValue, remove: fdb.remove, get: fdb.get, set: fdb.set, db,
-                    historyRef: fdb.ref(db, 'freeHaymanotMezmur/history'),
-                    studentsRef: fdb.ref(db, 'freeHaymanotMezmur/students'),
-                    attRef: fdb.ref(db, 'freeHaymanotMezmur/attendance'),
-                    markRef: fdb.ref(db, 'freeHaymanotMezmur/marks')
+                    historyRef: fdb.ref(db, 'history'),
+                    studentsRef: fdb.ref(db, 'students'),
+                    attRef: fdb.ref(db, 'attendance'),
+                    markRef: fdb.ref(db, 'marks')
                 };
                 fbReady = true;
                 return true;
@@ -2470,7 +2530,7 @@
         // ---- IndexedDB backup database (keeps data when APK opens offline) ----
         // Every save goes to localStorage AND the IndexedDB database, so if the WebView
         // clears localStorage the data is restored from the database backup on next open.
-        const IDB_NAME = 'freeHaymanotMezmurAttendanceBackup', IDB_STORE = 'kv';
+        const IDB_NAME = 'freHaymanotBackup', IDB_STORE = 'kv';
         let _idbDb = null;
         function idbOpen() {
             return new Promise((resolve, reject) => {
@@ -2538,7 +2598,7 @@
                 if (restored) {
                     refreshVisibleViews();
                     autoOpenFirstStudentID();
-                    setTimeout(() => { pushStudentsToFirebase(); pushAttendanceToFirebase(); pushMarksToFirebase(); }, 3000); // re-seed cloud once Firebase is ready
+                    setTimeout(() => { pushStudentsToFirebase(); pushAttendanceToFirebase(); pushMarksToFirebase(); queueRosterMirrorSync(); }, 3000); // restore this app's cloud and roster-only mirrors
                 }
             } catch (e) { console.warn('Restore from database backup failed:', e); }
         }
@@ -2555,6 +2615,87 @@
             localStorage.removeItem(key);
             if (typeof idbSet === 'function') idbSet(key, null);
         }
+
+        // Roster-only mirrors: send essential student identity fields to the
+        // Mezmur and Education attendance apps. Attendance, marks and history
+        // are NEVER copied from this app to either project.
+        const FH_ROSTER_FIELDS = ['id', 'firstName', 'lastName', 'className', 'sex', 'attendanceGroup'];
+        function getClass1to8Roster() {
+            return (Array.isArray(students) ? students : [])
+                .filter(s => {
+                    const match = String(s.className || '').match(/\d+/);
+                    const n = match ? Number(match[0]) : 0;
+                    return n >= 1 && n <= 8;
+                })
+                .map(s => Object.fromEntries(FH_ROSTER_FIELDS
+                    .filter(key => s[key] !== undefined && s[key] !== null)
+                    .map(key => [key, s[key]])));
+        }
+
+        const FH_EDUCATION_CONFIG = {
+            apiKey: "AIzaSyD1lHyDr5V5hfF2g26r_UCtA-eBW1wSYcY",
+            authDomain: "fre-haymanot-education.firebaseapp.com",
+            databaseURL: "https://fre-haymanot-education-default-rtdb.firebaseio.com",
+            projectId: "fre-haymanot-education",
+            storageBucket: "fre-haymanot-education.firebasestorage.app",
+            messagingSenderId: "272438198378",
+            appId: "1:272438198378:web:fd4ccef4059fa01b378a13",
+            measurementId: "G-3NPCKQM20Z"
+        };
+        const FH_MEZMUR_CONFIG = {
+            apiKey: "AIzaSyD04fHNxP6e4WHIPszeYjDKgvXQuH5LSyI",
+            authDomain: "fre-haymanot-mezmur.firebaseapp.com",
+            databaseURL: "https://fre-haymanot-mezmur-default-rtdb.firebaseio.com",
+            projectId: "fre-haymanot-mezmur",
+            storageBucket: "fre-haymanot-mezmur.firebasestorage.app",
+            messagingSenderId: "221261482893",
+            appId: "1:221261482893:web:68b4424089ac07df524bc4",
+            measurementId: "G-C8GM2XFWEX"
+        };
+        const fhRosterMirrors = [
+            { name: 'FreHaymanotEducationRosterMirror', config: FH_EDUCATION_CONFIG, path: 'freHaymanotEducation/students' },
+            { name: 'FreHaymanotMezmurRosterMirror', config: FH_MEZMUR_CONFIG, path: 'freeHaymanotMezmur/students' }
+        ];
+        const fhRosterMirrorDbs = new Map();
+        let fhRosterMirrorTimer = null;
+
+        async function initRosterMirror(target) {
+            if (fhRosterMirrorDbs.has(target.name)) return fhRosterMirrorDbs.get(target.name);
+            try {
+                const fa = await import("https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js");
+                const fdb = await import("https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js");
+                const app = fa.initializeApp(target.config, target.name);
+                const db = fdb.getDatabase(app);
+                const api = { ref: fdb.ref, set: fdb.set, db };
+                fhRosterMirrorDbs.set(target.name, api);
+                return api;
+            } catch (e) {
+                console.warn(target.name + ' is not ready:', e);
+                return null;
+            }
+        }
+
+        async function pushRosterToAttendanceApps() {
+            if (!navigator.onLine) return;
+            const rosterOnly = getClass1to8Roster();
+            await Promise.all(fhRosterMirrors.map(async target => {
+                const api = await initRosterMirror(target);
+                if (!api) return;
+                try {
+                    await api.set(api.ref(api.db, target.path), rosterOnly);
+                    console.info(target.name + ': student roster synced (no attendance data).');
+                } catch (e) {
+                    console.warn(target.name + ': roster sync will retry:', e);
+                }
+            }));
+        }
+        function queueRosterMirrorSync() {
+            clearTimeout(fhRosterMirrorTimer);
+            fhRosterMirrorTimer = setTimeout(pushRosterToAttendanceApps, 800);
+        }
+        window.addEventListener('online', queueRosterMirrorSync);
+        setTimeout(queueRosterMirrorSync, 2500);
+
         function persistStudents() {
             const snapshot = JSON.stringify(students);
             try { localStorage.setItem('churchStudents', snapshot); }
@@ -2568,6 +2709,7 @@
                 try { markCloudPending('pending_students_sync'); } catch (e) { console.warn('Sync queue save failed:', e); }
             }
             try { pushStudentsToFirebase(); } catch (e) { console.warn('Cloud sync start failed:', e); }
+            try { queueRosterMirrorSync(); } catch (e) { console.warn('Roster mirror queue failed:', e); }
         }
         async function pushStudentsToFirebase() {
             if (!fbReady || !navigator.onLine || applyingRemote) return;
@@ -3074,6 +3216,7 @@
         restoreLocalBackup().then(() => {
             migrateLegacyLocalData();
             initFirebaseSync();
+            setTimeout(() => { pushStudentsToFreHaymanotEducation(); }, 2500);
         });
         initApp();
     </script>

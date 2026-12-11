@@ -45,12 +45,12 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
         /* ===== Friday-style Attendance Toolbar ===== */
-        .att-toolbar{display:flex;align-items:flex-start;justify-content:space-between;margin:4px 0 10px;padding:0 4px}
-        .fri-btn{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border:none;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,.45);transition:all .2s;flex-shrink:0}
+        .att-toolbar{display:flex;align-items:flex-start;justify-content:space-around;gap:2px;width:100%;margin:4px 0 10px;padding:0 2px;box-sizing:border-box}
+        .fri-btn{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;border:none;display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;box-shadow:0 4px 12px rgba(79,70,229,.45);transition:all .2s;flex-shrink:0}
         .fri-btn:active{transform:scale(.92)}
         .fri-btn.running{background:#b71c1c;color:#fff;box-shadow:0 0 15px rgba(183,28,28,.6)}
-        .fri-btn.small{width:48px;height:48px;font-size:17px}
-        .fri-btn-col{display:flex;flex-direction:column;align-items:center;gap:5px}
+        .fri-btn.small{width:48px;height:48px;font-size:16px}
+        .fri-btn-col{display:flex;flex:1 1 0;min-width:0;flex-direction:column;align-items:center;gap:5px}
         .fri-btn-label{font-size:.65rem;color:#9ca3af;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
         .att-countdown{display:none;align-items:center;gap:5px;font-size:20px;font-weight:800;color:#a5b4fc;margin:0 0 0 auto;background:rgba(79,70,229,.18);border:1px solid rgba(129,140,248,.35);padding:4px 12px;border-radius:999px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
         .att-countdown.active{display:flex}
@@ -236,7 +236,7 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                 </button>
                 <h2 id="attendance-list-title" class="text-lg font-bold text-white ml-2 tracking-tight">Attendance</h2>
-                <div id="att-countdown" class="att-countdown"><span id="att-countdown-num">0:15</span><span class="att-countdown-min">min</span></div>
+                <div id="att-countdown" class="att-countdown"><span id="att-countdown-num">1:00</span><span class="att-countdown-min">left</span></div>
             </div>
             <div class="att-toolbar">
                 <div class="fri-btn-col" id="att-scan-col">
@@ -261,8 +261,18 @@
                 </div>
                 <div class="fri-btn-col hidden" id="updated-attendance-col">
                     <button class="fri-btn" onclick="openUpdatedRecords('attendance')"><i class="fa-solid fa-user-check"></i></button>
-                    <span class="fri-btn-label">Updated Attendance</span>
+                    <span class="fri-btn-label">Updated</span>
                 </div>
+                <div class="fri-btn-col" id="att-time-change-col" style="position:relative">
+                    <button class="fri-btn small" type="button" onclick="toggleAttendanceTimePopup(event)" aria-label="Change attendance time"><i class="fa-solid fa-stopwatch"></i></button>
+                    <span class="fri-btn-label">Time</span>
+                    <div id="att-time-popup" class="hidden" style="position:absolute;right:0;top:58px;z-index:180;min-width:145px;padding:9px;background:#111827;border:1px solid #475569;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45)">
+                        <div class="text-xs text-gray-300 font-bold mb-2" id="att-time-popup-title">Class time</div>
+                        <button type="button" onclick="setAttendanceClassDuration(3600)" class="w-full text-left text-sm text-white px-3 py-2 rounded-lg hover:bg-indigo-600">1 hour</button>
+                        <button type="button" onclick="setAttendanceClassDuration(7200)" class="w-full text-left text-sm text-white px-3 py-2 rounded-lg hover:bg-indigo-600">2 hours</button>
+                    </div>
+                </div>
+
             </div>
             <p id="attendance-mark-hint" class="hidden"></p>
             <div class="att-table-container">
@@ -1093,8 +1103,15 @@
                 });
                 tbody.addEventListener('dblclick', event => {
                     const cell = event.target.closest('td.att-mark-cell');
-                    if (!cell || cell.querySelector('input') || cell.dataset.value === '') return;
-                    requestCellUpdate(cell, tbody.dataset.mode === 'attendance' ? 'attendance' : 'mark');
+                    if (!cell || cell.querySelector('input')) return;
+                    const studentId = cell.dataset.studentId;
+                    const markIndex = Number(cell.dataset.markIndex);
+                    if (!studentId || !Number.isInteger(markIndex) || markIndex < 0 || markIndex > 25) return;
+                    const mode = tbody.dataset.mode === 'attendance' ? 'attendance' : 'mark';
+                    const value = String(cell.dataset.value ?? '');
+                    const isPermission = isPermissionRecord(studentId, markIndex, mode);
+                    if (value === '0') { event.preventDefault(); event.stopImmediatePropagation(); requestCellUpdate(cell, mode, true); return; }
+                    if (isPermission || value !== '') { event.preventDefault(); event.stopImmediatePropagation(); requestCellUpdate(cell, mode); }
                 });
             }
             const classStudents = classStudentsOf(classNum).sort((a, b) => a.firstName.localeCompare(b.firstName));
@@ -1121,7 +1138,8 @@
                     const val = String(marks[i] ?? '');
                     if (val !== '') {
                         total += parseInt(val) || 0;
-                        html += `<td data-value="${val}" data-student-id="${student.id}" data-mark-index="${i}" class="att-mark-cell" title="Mark ${i + 1}: Score ${val}"><span style="color:${MARK_COLORS[val] || '#f3f4f6'};font-size:1.1rem;font-weight:bold">${val}</span>${hasCellUpdate(student.id, i, tableMode) ? `<i class="fa-solid ${tableMode === 'mark' ? 'fa-pen' : 'fa-user-check'} text-amber-400" title="Updated ${tableMode}" style="font-size:9px;margin-left:3px"></i>` : ''}</td>`;
+                        const isPermission = isPermissionRecord(student.id, i, tableMode);
+                        html += `<td data-value="${val}" data-student-id="${student.id}" data-mark-index="${i}" class="att-mark-cell" title="${isPermission ? `Permission Mark ${i + 1}` : `Mark ${i + 1}: Score ${val}`} "><span style="color:${MARK_COLORS[val] || '#f3f4f6'};font-size:1.1rem;font-weight:bold">${val}</span>${hasCellUpdate(student.id, i, tableMode) ? `<i class="fa-solid ${tableMode === 'mark' ? 'fa-pen' : 'fa-user-check'} text-amber-400" title="Updated ${tableMode}" style="font-size:9px;margin-left:3px"></i>` : ''}</td>`;
                     } else if (beforeRegistrationIdx > 0 && i < beforeRegistrationIdx) {
                         // Marks before this student's registration/first attendance show zero
                         // show 0 — display only, not counted in total/percent, not clickable
@@ -1183,6 +1201,18 @@
         function getCellChangeLog() {
             try { return JSON.parse(localStorage.getItem('churchAttendanceChangeLog') || '{}'); } catch(e) { return {}; }
         }
+        const PERMISSION_STORAGE_KEY = 'churchAttendancePermissions_mezmur';
+        function getPermissionRecords() {
+            try { return JSON.parse(localStorage.getItem(PERMISSION_STORAGE_KEY) || '{}') || {}; } catch(e) { return {}; }
+        }
+        function savePermissionRecords(records) {
+            try { localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(records)); } catch(e) {}
+        }
+        function isPermissionRecord(studentId, markIndex, mode) {
+            const records = getPermissionRecords();
+            return !!records[`${mode}_${studentId}_${markIndex}`];
+        }
+
         function saveCellChangeLog(studentId, markIndex, type, oldValue, newValue, reason) {
             const log = getCellChangeLog();
             const key = `${type}_${studentId}_${markIndex}`;
@@ -1199,14 +1229,18 @@
             const rows = log[`${type}_${studentId}_${markIndex}`];
             return Array.isArray(rows) && rows.length > 0;
         }
-        function requestCellUpdate(cell, type) {
+        function requestCellUpdate(cell, type, creatingPermission = false) {
             const modal = ensureUpdateReasonModal();
             modal.dataset.sid = cell.dataset.studentId;
             modal.dataset.mi = cell.dataset.markIndex;
             modal.dataset.type = type;
             modal.dataset.old = cell.dataset.value || '';
-            modal.querySelector('#update-reason-title').textContent = type === 'attendance' ? 'Update Attendance' : 'Update Mark';
-            modal.querySelector('#update-new-value').value = cell.dataset.value || '';
+            modal.dataset.permission = creatingPermission ? '1' : (isPermissionRecord(cell.dataset.studentId, cell.dataset.markIndex, type) ? '2' : '0');
+            const permissionMode = creatingPermission || modal.dataset.permission === '2';
+            modal.querySelector('#update-reason-title').textContent = type === 'attendance' ? (permissionMode ? 'Update Attendance Permission' : 'Update Attendance') : (permissionMode ? 'Update Mark Permission' : 'Update Mark');
+            modal.querySelector('#update-new-value').value = creatingPermission ? '2' : (isPermissionRecord(cell.dataset.studentId, cell.dataset.markIndex, type) ? '0' : (cell.dataset.value || ''));
+            const valueLabel = modal.querySelector('label[for="update-new-value"]');
+            if (valueLabel) valueLabel.textContent = creatingPermission ? 'Permission Value (2)' : (type === 'attendance' ? 'New Attendance Value (0–50)' : 'New Mark Number (0–50)');
             modal.querySelector('#update-reason-text').value = '';
             modal.classList.add('active');
             modal.querySelector('#update-new-value').focus();
@@ -1217,32 +1251,43 @@
             modal = document.createElement('div'); modal.id = 'update-reason-modal'; modal.className = 'fri-modal'; modal.style.zIndex = '500';
             modal.innerHTML = `<div class="fri-modal-content">
                 <h3 id="update-reason-title" class="text-lg font-bold mb-3 text-white">Update Mark</h3>
-                <label class="block text-sm text-gray-300 mb-1">New Mark Number (0–50)</label>
+                <label for="update-new-value" class="block text-sm text-gray-300 mb-1">New Mark Number (0–50)</label>
                 <input id="update-new-value" type="number" inputmode="numeric" min="0" max="50" step="1" placeholder="Enter new mark number" style="width:100%;padding:10px;border-radius:10px;background:#111827;color:white;border:1px solid #64748b;margin-bottom:12px">
                 <label class="block text-sm text-gray-300 mb-1">Reason for update</label>
                 <textarea id="update-reason-text" rows="3" placeholder="Write the reason..." style="width:100%;padding:10px;border-radius:10px;background:#111827;color:white;border:1px solid #64748b"></textarea>
                 <div class="flex gap-2 mt-4"><button id="update-reason-cancel" class="fri-modal-btn fri-btn-cancel">Cancel</button><button id="update-reason-save" class="fri-modal-btn fri-btn-primary">Save</button></div>
             </div>`;
             document.body.appendChild(modal);
-            modal.querySelector('#update-reason-cancel').onclick = () => modal.classList.remove('active');
+            modal.querySelector('#update-reason-cancel').onclick = () => {
+                modal.classList.remove('active');
+                ['sid','mi','type','old','permission'].forEach(k => delete modal.dataset[k]);
+            };
             modal.querySelector('#update-reason-save').onclick = () => {
                 const reason = modal.querySelector('#update-reason-text').value.trim();
                 const valueInput = modal.querySelector('#update-new-value').value.trim();
-                if (!/^\d+$/.test(valueInput) || Number(valueInput) < 0 || Number(valueInput) > 50) {
-                    showToastApp('Enter a mark number from 0 to 50'); return;
-                }
+                const creatingPermission = modal.dataset.permission === '1';
+                const wasPermission = modal.dataset.permission === '2';
+                if (creatingPermission && valueInput !== '2') { showToastApp('Permission value must be 2'); return; }
+                if (!/^\d+$/.test(valueInput) || Number(valueInput) < 0 || Number(valueInput) > 50) { showToastApp('Enter a mark number from 0 to 50'); return; }
                 if (!reason) { showToastApp('Please enter a reason'); return; }
                 const sid = modal.dataset.sid, mi = Number(modal.dataset.mi), type = modal.dataset.type;
+                if (!sid || !Number.isInteger(mi) || mi < 0 || mi > 25 || !['mark','attendance'].includes(type)) { showToastApp('Could not identify the selected mark'); return; }
                 const oldValue = String(modal.dataset.old ?? '');
                 const newValue = String(Number(valueInput));
                 const data = getDataForMode(type);
                 const marks = Array.isArray(data[sid]) ? data[sid].slice() : Array(26).fill('');
                 marks[mi] = newValue; data[sid] = marks;
                 if (type === 'mark') saveMarksData(data); else saveAttendanceData(data);
+                const permissionRecords = getPermissionRecords();
+                const permissionKey = `${type}_${sid}_${mi}`;
+                if (creatingPermission && newValue === '2') permissionRecords[permissionKey] = true;
+                else if (wasPermission) delete permissionRecords[permissionKey];
+                savePermissionRecords(permissionRecords);
                 saveCellChangeLog(sid, mi, type, oldValue, newValue, reason);
                 modal.classList.remove('active');
+                ['sid','mi','type','old','permission'].forEach(k => delete modal.dataset[k]);
                 renderAttendanceTable(currentClass);
-                showToastApp(type === 'mark' ? 'Mark updated' : 'Attendance updated');
+                showToastApp(creatingPermission ? 'Permission saved' : (wasPermission ? 'Permission updated' : (type === 'mark' ? 'Mark updated' : 'Attendance updated')));
             };
             return modal;
         }
@@ -1681,31 +1726,39 @@
             if (!st) { notify('Student not found!'); return 1000; }
             const sess = currentClass != null ? scanSessions[currentClass] : null;
             if (!sess) { notify('No active scan session'); return 1000; }
-            const actualClass = Number(getCleanClassNumber(st.className));
-            const groupClass = attendanceGroupClassNumber(st.attendanceGroup);
-            const matchesSession = Number(sess.classNum) >= 9 && Number(sess.classNum) <= 11 ? groupClass === Number(sess.classNum) : actualClass === Number(sess.classNum);
-            if (!matchesSession) {
-                notify(`${st.firstName} is not in ${attendanceBucketLabel(sess.classNum)}`);
+            const sCls = getCleanClassNumber(st.className);
+            if (String(sCls) !== String(sess.classNum)) {
+                notify(`${st.firstName} is in Class ${sCls}, not Class ${sess.classNum}`);
                 return 1200;
             }
-            const d = getAttendanceData(); // QR scanner records Attendance separately from manual Marks
+            const d = getAttendanceData();
             if (!d[st.id]) d[st.id] = Array(26).fill('');
             const idx = sess.mark - 1;
             if (sess.scanned[st.id] || (d[st.id][idx] || '') !== '') {
                 notify(`Duplicate! ${st.firstName} already marked M${sess.mark}`);
                 return 1000;
             }
-            const firstScan = !sess.end;
-            const rem = firstScan ? SCAN_WINDOW_SEC : (sess.end - Date.now()) / 1000;
-            const score = rem >= 10 ? 5 : 3;
+            // Start only after a valid, non-duplicate QR is confirmed.
+            if (!sess.end) {
+                sess.duration = Number(sess.duration) || getClassDuration(sess.classNum);
+                sess.startedAt = Date.now();
+                sess.end = sess.startedAt + sess.duration * 1000;
+                startCountdownUI(sess);
+                persistSession();
+                updateScanBtnUI();
+            }
+            const duration = Number(sess.duration) || getClassDuration(sess.classNum);
+            const remaining = Math.max(0, (sess.end - Date.now()) / 1000);
+            let score = 1;
+            if (duration === 3600) score = remaining >= 2400 ? 5 : (remaining >= 1200 ? 3 : 1);
+            else score = remaining >= 5400 ? 5 : (remaining >= 3600 ? 3 : 1);
             d[st.id][idx] = String(score);
             saveAttendanceData(d);
             sess.scanned[st.id] = 1;
-            if (firstScan) { sess.end = Date.now() + SCAN_WINDOW_SEC * 1000; startCountdownUI(sess); } // countdown starts on first success
             persistSession();
             if ('vibrate' in navigator) navigator.vibrate(300);
             updateMarkCellUI(st.id, sess.mark, String(score), null, 'attendance');
-            notify(`Mark ${sess.mark}: Score ${score} \u2014 ${st.firstName} ${st.lastName}`);
+            notify(`Mark ${sess.mark}: Score ${score} — ${st.firstName} ${st.lastName}`);
             return 1500;
         }
 
@@ -2090,7 +2143,10 @@
         // ============================================================
         //        FRIDAY-STYLE SCAN SESSION, COUNTDOWN & SCORING
         // ============================================================
-        const SCAN_WINDOW_SEC = 15; // scan session length (seconds)
+        const DEFAULT_CLASS_DURATION_SEC = 3600;
+        const CLASS_DURATION_STORAGE_KEY = 'churchAttClassDurations_mezmur';
+        const SESSION_STORAGE_KEY = 'churchAttSessions_mezmur';
+        let classScanDurations = (() => { try { return JSON.parse(localStorage.getItem(CLASS_DURATION_STORAGE_KEY) || '{}') || {}; } catch(e) { return {}; } })();
         const MARK_COLORS = { '5': '#00ff9d', '3': '#2196F3', '2': '#FFEB3B', '1': '#34d399', '0': '#ff4d4d' };
         let currentClass = null;
         // Per-class scan sessions: every class scans INDEPENDENTLY at the same time.
@@ -2104,6 +2160,39 @@
         const attCountdownNum = document.getElementById('att-countdown-num');
         const camCountdown = document.getElementById('cam-countdown');
         const camCountdownNum = document.getElementById('cam-countdown-num');
+
+        function getClassDuration(classNum) {
+            return Number(classScanDurations[String(classNum)]) === 7200 ? 7200 : DEFAULT_CLASS_DURATION_SEC;
+        }
+        function toggleAttendanceTimePopup(event) {
+            if (event) event.stopPropagation();
+            if (currentClass == null) { showToastApp('Select a class first'); return; }
+            const popup = document.getElementById('att-time-popup');
+            const title = document.getElementById('att-time-popup-title');
+            const duration = getClassDuration(currentClass);
+            if (title) title.textContent = `Class ${currentClass} · ${duration / 3600} hour${duration === 7200 ? 's' : ''}`;
+            if (popup) popup.classList.toggle('hidden');
+        }
+        function setAttendanceClassDuration(seconds) {
+            if (currentClass == null) return;
+            const duration = Number(seconds) === 7200 ? 7200 : 3600;
+            classScanDurations[String(currentClass)] = duration;
+            try { localStorage.setItem(CLASS_DURATION_STORAGE_KEY, JSON.stringify(classScanDurations)); } catch(e) {}
+            const active = scanSessions[currentClass];
+            if (active) {
+                active.duration = duration;
+                if (active.end) {
+                    if (active.timer) clearInterval(active.timer);
+                    active.startedAt = Date.now();
+                    active.end = active.startedAt + duration * 1000;
+                    startCountdownUI(active);
+                }
+                persistSession();
+            }
+            const popup = document.getElementById('att-time-popup');
+            if (popup) popup.classList.add('hidden');
+            showToastApp(`Class ${currentClass} timer set to ${duration / 3600} hour${duration === 7200 ? 's' : ''}`);
+        }
 
         function showToastApp(msg) {
             const t = document.getElementById('app-toast');
@@ -2148,22 +2237,26 @@
             }
             return 27;
         }
-        function fmtCountdown(sec) { return `0:${String(Math.max(0, sec)).padStart(2, '0')}`; }
+        function fmtCountdown(sec) {
+            const total = Math.max(0, Math.ceil(sec));
+            const hours = Math.floor(total / 3600), minutes = Math.floor((total % 3600) / 60), seconds = total % 60;
+            return hours > 0 ? `${hours}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}` : `${minutes}:${String(seconds).padStart(2,'0')}`;
+        }
 
         // ---- Session persistence (survives page reload) — ALL classes at once ----
         function persistSession() {
             const out = {};
             Object.keys(scanSessions).forEach(cn => {
                 const s = scanSessions[cn];
-                out[cn] = { classNum: s.classNum, mark: s.mark, end: s.end, scanned: Object.keys(s.scanned) };
+                out[cn] = { classNum: s.classNum, mark: s.mark, end: s.end, startedAt: s.startedAt || null, duration: s.duration || getClassDuration(s.classNum), scanned: Object.keys(s.scanned) };
             });
             try {
-                if (Object.keys(out).length) localStorage.setItem('churchAttSessions', JSON.stringify(out));
-                else localStorage.removeItem('churchAttSessions');
+                if (Object.keys(out).length) localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(out));
+                else localStorage.removeItem(SESSION_STORAGE_KEY);
             } catch (e) {}
-            try { localStorage.removeItem('churchAttSession'); } catch (e) {} // old single-session key
+            try { localStorage.removeItem(SESSION_STORAGE_KEY + '_legacy'); } catch (e) {}
         }
-        function loadSavedSession() { try { return JSON.parse(localStorage.getItem('churchAttSessions') || 'null') || {}; } catch (e) { return {}; } }
+        function loadSavedSession() { try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null') || {}; } catch (e) { return {}; } }
 
         // ---- Countdown UI ----
         function tickCountdown(s) {
@@ -2209,9 +2302,10 @@
             if (!classStudentsOf(classNum).length) { showToastApp('No students in this class'); return false; }
             const mark = nextIncompleteMarkOfClass(classNum);
             if (mark > 26) { showToastApp('All 26 marks are filled for this class'); return false; }
-            // Countdown does NOT start here — it starts on the first successful scan
-            scanSessions[classNum] = { classNum, mark, end: null, scanned: {}, timer: null };
+            const duration = getClassDuration(classNum);
+            scanSessions[classNum] = { classNum, mark, duration, startedAt: null, end: null, scanned: {}, timer: null };
             persistSession();
+            hideCountdownUI();
             updateScanBtnUI();
             return true;
         }
@@ -2264,18 +2358,18 @@
             Object.keys(saved).forEach(cn => {
                 const st = saved[cn];
                 const resumeMark = nextIncompleteMarkOfClass(st.classNum);
-                if (resumeMark > 26) { return; }
+                if (resumeMark > 26) return;
                 st.mark = resumeMark;
+                const duration = Number(st.duration) === 7200 ? 7200 : getClassDuration(st.classNum);
                 if (st.end === null || st.end === undefined) {
-                    // waiting session (no successful scan yet) — restore without countdown
-                    const s = { classNum: st.classNum, mark: st.mark, end: null, scanned: {}, timer: null };
-                    (st.scanned || []).forEach(id => s.scanned[id] = 1);
-                    scanSessions[cn] = s;
+                    const session = { classNum: st.classNum, mark: st.mark, duration, startedAt: null, end: null, scanned: {}, timer: null };
+                    (st.scanned || []).forEach(id => session.scanned[id] = 1);
+                    scanSessions[cn] = session;
                 } else if (st.end > Date.now()) {
-                    const s = { classNum: st.classNum, mark: st.mark, end: st.end, scanned: {}, timer: null };
-                    (st.scanned || []).forEach(id => s.scanned[id] = 1);
-                    scanSessions[cn] = s;
-                    startCountdownUI(s);
+                    const session = { classNum: st.classNum, mark: st.mark, duration, startedAt: st.startedAt || (st.end - duration * 1000), end: st.end, scanned: {}, timer: null };
+                    (st.scanned || []).forEach(id => session.scanned[id] = 1);
+                    scanSessions[cn] = session;
+                    startCountdownUI(session);
                 } else {
                     markAbsentForClass(st.classNum, st.mark);
                 }

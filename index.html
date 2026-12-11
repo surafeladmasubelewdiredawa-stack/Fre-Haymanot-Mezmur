@@ -761,13 +761,10 @@
                 classContainer.appendChild(classBtn);
             }
 
-            // Attendance picker: Classes 1–8 plus the three attendance groups.
-            const attendanceChoices = [
-                ...Array.from({length: 8}, (_, index) => ({ number: index + 1, label: `Class ${index + 1}` })),
-                { number: 9, label: 'የወጣቶች' },
-                { number: 10, label: 'ማእከላዊያን' },
-                { number: 11, label: 'ታዳጊ' }
-            ];
+            // Mezmur attendance picker contains only Classes 1–8.
+            const attendanceChoices = Array.from(
+                {length: 8}, (_, index) => ({ number: index + 1, label: `Class ${index + 1}` })
+            );
             attendanceChoices.forEach(choice => {
                 const attBtn = document.createElement('button');
                 attBtn.className = 'cls-icon-btn';
@@ -786,7 +783,7 @@
         // Class 9, 10 and 11 open their Attendance tables directly from the
         // Attendance home screen; they are not part of the Mark/class picker.
         function openDirectAttendanceClass(classNum) {
-            if (Number(classNum) < 1 || Number(classNum) > 11) return;
+            if (Number(classNum) < 1 || Number(classNum) > 8) return;
             attendanceMode = 'attendance';
             const attContainer = document.getElementById('attendance-buttons-container');
             if (attContainer) attContainer.dataset.mode = 'attendance';
@@ -806,8 +803,7 @@
                 const classNumber = Number(btn.dataset.classNumber || (index + 1));
                 const icon = btn.querySelector('.cls-icon-circle i');
                 if (icon) icon.className = attendanceMode === 'mark' ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-clipboard-check';
-                // Class 9, 10 and 11 are available only in Attendance, not Mark.
-                btn.classList.toggle('hidden', attendanceMode === 'mark' && classNumber > 8);
+                btn.classList.remove('hidden');
             });
             updateAttendanceTableFab('attendance-root');
         }
@@ -1058,6 +1054,8 @@
         }
 
         function openAttendanceTable(classNum, editMode = attendanceMode === 'mark') {
+            classNum = Number(classNum);
+            if (!Number.isInteger(classNum) || classNum < 1 || classNum > 8) return;
             currentClass = classNum;
             attendanceMode = editMode ? 'mark' : 'attendance';
             document.getElementById('attendance-list-title').innerText =
@@ -2203,16 +2201,10 @@
         function notify(msg) {
             if (cameraModal.classList.contains('active')) showCamToast(msg); else showToastApp(msg);
         }
-        const ATTENDANCE_GROUP_CLASS = { 'የወጣቶች': 9, 'ማእከላዊያን': 10, 'ታዳጊ': 11 };
-        function attendanceGroupClassNumber(group) { return Number(ATTENDANCE_GROUP_CLASS[String(group || '').trim()] || 0); }
-        function attendanceBucketLabel(classNum) { const n = Number(classNum); return n === 9 ? 'የወጣቶች' : n === 10 ? 'ማእከላዊያን' : n === 11 ? 'ታዳጊ' : `Class ${n}`; }
+        function attendanceBucketLabel(classNum) { return `Class ${Number(classNum)}`; }
         function classStudentsOf(n) {
             const wanted = Number(getCleanClassNumber(n));
-            if (!Number.isInteger(wanted) || wanted < 1) return [];
-            if (wanted >= 9 && wanted <= 11) {
-                const groupName = Object.keys(ATTENDANCE_GROUP_CLASS).find(name => ATTENDANCE_GROUP_CLASS[name] === wanted);
-                return students.filter(s => String(s.attendanceGroup || '') === groupName);
-            }
+            if (!Number.isInteger(wanted) || wanted < 1 || wanted > 8) return [];
             return students.filter(s => Number(getCleanClassNumber(s.className)) === wanted);
         }
         function maxMarkOfClass(n, mode = getActiveAttendanceMode()) {

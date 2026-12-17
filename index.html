@@ -249,23 +249,13 @@
         <!-- TAB 2: ATTENDANCE VIEWS -->
         <div id="view-attendance-root" class="app-view hidden px-4 pt-2 pb-20 bg-transparent">
             <h2 class="text-lg font-bold mb-3 text-white tracking-tight">Free Haymanot Mezmur</h2>
-            <div id="attendance-mode-actions" class="grid grid-cols-2 gap-3 mb-4">
-                <button type="button" onclick="openDirectAttendanceClass(9)" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
-                    <i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">የወጣቶች</span>
-                </button>
-                <button type="button" onclick="openDirectAttendanceClass(10)" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
-                    <i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">ማእከላዊያን</span>
-                </button>
-                <button type="button" onclick="openDirectAttendanceClass(11)" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
-                    <i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">ታዳጊ</span>
-                </button>
-            </div>
+            <div id="attendance-mode-actions" class="hidden" aria-hidden="true"></div>
             <div id="attendance-class-picker" class="hidden">
                 <div class="flex items-center gap-2 mb-3">
                     <button type="button" onclick="backToAttendanceModes()" class="p-2 -ml-2 text-gray-400"><i class="fa-solid fa-arrow-left"></i></button>
-                    <h3 id="attendance-class-picker-title" class="font-bold text-white">Select Class</h3>
+                    <h3 id="attendance-class-picker-title" class="font-bold text-white">Select Group</h3>
                 </div>
-                <div class="cls-icon-grid" id="attendance-buttons-container"></div>
+                <div class="grid grid-cols-2 gap-3 mb-4" id="attendance-buttons-container"></div>
             </div>
         </div>
 
@@ -847,17 +837,18 @@
                 classContainer.appendChild(classBtn);
             }
 
-            // Mezmur attendance picker displays only የወጣቶች, ማእከላዊያን, ታዳጊ (Classes 4–8 removed).
+            // Mezmur attendance picker displays only the 3 Fre-style group icons: የወጣቶች, ታዳጊ, ማእከላዊያን (Classes 4–8 removed).
             const attendanceChoices = [
                 { number: 9, label: 'የወጣቶች' },
-                { number: 10, label: 'ማእከላዊያን' },
-                { number: 11, label: 'ታዳጊ' }
+                { number: 11, label: 'ታዳጊ' },
+                { number: 10, label: 'ማእከላዊያን' }
             ];
             attendanceChoices.forEach(choice => {
                 const attBtn = document.createElement('button');
-                attBtn.className = 'cls-icon-btn';
+                attBtn.type = 'button';
+                attBtn.className = 'rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition';
                 attBtn.dataset.classNumber = String(choice.number);
-                attBtn.innerHTML = `<div class="cls-icon-circle"><i class="fa-solid fa-users"></i></div><span class="cls-icon-label">${choice.label}</span>${arrow}`;
+                attBtn.innerHTML = `<i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">${choice.label}</span>`;
                 attBtn.onclick = () => {
                     const selectedMode = attContainer.dataset.mode || attendanceMode;
                     openAttendanceTable(choice.number, selectedMode === 'mark');
@@ -884,12 +875,9 @@
             document.getElementById('attendance-mode-actions').classList.add('hidden');
             document.getElementById('attendance-class-picker').classList.remove('hidden');
             document.getElementById('attendance-class-picker-title').textContent =
-                attendanceMode === 'mark' ? 'Mark — Select Class' : 'Attendance — Select Class';
-            const buttons = document.querySelectorAll('#attendance-buttons-container .cls-icon-btn');
-            buttons.forEach((btn, index) => {
-                const classNumber = Number(btn.dataset.classNumber || (index + 1));
-                const icon = btn.querySelector('.cls-icon-circle i');
-                if (icon) icon.className = attendanceMode === 'mark' ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-clipboard-check';
+                attendanceMode === 'mark' ? 'Mark — Select Group' : 'Attendance — Select Group';
+            const buttons = document.querySelectorAll('#attendance-buttons-container button');
+            buttons.forEach((btn) => {
                 btn.classList.remove('hidden');
             });
             updateAttendanceTableFab('attendance-root');

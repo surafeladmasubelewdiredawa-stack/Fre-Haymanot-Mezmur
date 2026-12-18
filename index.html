@@ -6,7 +6,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Free Haymanot Mezmur — Attendance Table</title>
+    <title>Fre Haymanot</title>
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
     <meta name="mobile-web-app-capable" content="yes">
@@ -122,17 +122,11 @@
         .att-table td.att-mark-cell{cursor:pointer;min-width:42px}
         .att-table td.att-mark-cell:active{background:rgba(99,102,241,.22)}
 
-        /* Bottom circular toggle for Attendance Table / return to page */
-        .attendance-table-fab{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;width:64px;height:64px;border-radius:9999px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,#059669,#0f766e);color:#fff;display:flex;align-items:center;justify-content:center;font-size:25px;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 5px rgba(16,185,129,.12);cursor:pointer;transition:transform .18s,filter .18s}
-        .attendance-table-fab:active{transform:translateX(-50%) scale(.91);filter:brightness(1.12)}
-        .attendance-table-fab.return-mode{background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 5px rgba(99,102,241,.14)}
-        @media(max-width:480px){.attendance-table-fab{width:60px;height:60px;bottom:18px;font-size:23px}}
-
         .class-choice{min-height:38px;border:1px solid #4b5563;border-radius:9px;background:#1f2937;color:#f9fafb;font-size:13px;font-weight:700;cursor:pointer}
         .class-choice:active,.class-choice:focus{background:#4f46e5;border-color:#818cf8;outline:none}
 
         /* Camera Scanner Style */
-        #camera-modal{position:fixed;inset:0;background:#000;z-index:70;display:none;flex-direction:column}
+        #camera-modal{position:fixed;inset:0;background:#000;z-index:1200;display:none;flex-direction:column}
         #camera-modal.active{display:flex}
         #camera-feed{flex:1;width:100%;height:100%;object-fit:cover}
         .cam-close-btn{position:absolute;top:20px;right:20px;width:50px;height:50px;background:rgba(255,255,255,0.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:50%;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.3);z-index:10;transition:background .2s}
@@ -183,34 +177,44 @@
         .id-layout-field input{width:100%;min-width:0;background:#0b1220;border:1px solid #475569;border-radius:7px;padding:8px;color:#fff;font-size:13px}
         @media(max-width:420px){.id-layout-fields{grid-template-columns:1fr}}
         .validation-placeholder::placeholder { color: #ef4444 !important; opacity: 1; }
-
         #fh-auth-overlay{position:fixed;inset:0;z-index:1000000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.78);backdrop-filter:blur(8px)}
         #fh-auth-overlay.active{display:flex}
         #fh-auth-card{width:min(100%,340px);padding:22px;border:1px solid rgba(148,163,184,.25);border-radius:20px;background:#111827;box-shadow:0 24px 70px rgba(0,0,0,.55)}
         #fh-auth-card input{width:100%;box-sizing:border-box;margin-top:7px;padding:12px 13px;border-radius:10px;border:1px solid #475569;background:#0b1220;color:#fff;font-size:14px;outline:none}
         #fh-auth-card input:focus{border-color:#818cf8;box-shadow:0 0 0 2px rgba(129,140,248,.18)}
-        #fh-auth-submit{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;font-weight:800;cursor:pointer}
+        #fh-auth-submit{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;font-weight:800}
         #fh-auth-error{min-height:18px;margin-top:9px;color:#fca5a5;font-size:12px;line-height:1.4}
         #fh-auth-overlay.auth-loading #fh-auth-submit{opacity:.65;pointer-events:none}
-
-
-        .home-bottom-fabs{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;display:flex;align-items:center;justify-content:center;gap:16px}
-        .home-bottom-fabs .attendance-table-fab{position:static;left:auto;bottom:auto;transform:none}
-        .home-bottom-fabs .attendance-table-fab:active{transform:scale(.91);filter:brightness(1.12)}
-        .attendance-table-fab.settings-fab{background:linear-gradient(135deg,#334155,#1e293b);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 5px rgba(148,163,184,.14);font-size:22px}
-        .attendance-table-fab.settings-fab.return-mode{background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 5px rgba(99,102,241,.14)}
-        @media(max-width:480px){.home-bottom-fabs{bottom:18px;gap:14px}.home-bottom-fabs .attendance-table-fab{width:60px;height:60px;font-size:23px}}
-
 </style>
 
-
+    <script>
+    // One-time cleanup: remove stale app/service-worker caches so the latest HTML and
+    // 1.png, 2.png, 3.png are fetched. Service-worker registration is disabled
+    // here until its sw.js cache list is updated to the same asset names.
+    (async () => {
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+        if (window.caches && caches.keys) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if (!sessionStorage.getItem('fh_cache_clean_v14')) {
+          sessionStorage.setItem('fh_cache_clean_v14', '1');
+          location.reload();
+        }
+      } catch (e) { console.warn('Cache cleanup:', e); }
+    })();
+    </script>
 
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
     <div id="fh-auth-overlay" class="active" role="dialog" aria-modal="true" aria-labelledby="fh-auth-title">
       <form id="fh-auth-card" autocomplete="on">
         <div style="width:46px;height:46px;margin:0 auto 13px;border-radius:14px;display:grid;place-items:center;background:rgba(99,102,241,.18);color:#a5b4fc;font-size:21px"><i class="fa-solid fa-lock"></i></div>
-        <h2 id="fh-auth-title" style="margin:0;text-align:center;color:#fff;font-size:20px;font-weight:800">Free Haymanot Mezmur Login</h2>
+        <h2 id="fh-auth-title" style="margin:0;text-align:center;color:#fff;font-size:20px;font-weight:800">Fre Haymanot Login</h2>
         <p id="fh-auth-subtitle" style="margin:6px 0 18px;text-align:center;color:#9ca3af;font-size:12px">Enter password to continue.</p>
         <input id="fh-auth-email" type="hidden" value="FreHaymanot@gmail.com" autocomplete="username">
         <label for="fh-auth-password" style="display:block;color:#cbd5e1;font-size:12px;font-weight:700">Password</label>
@@ -251,14 +255,30 @@
 
         <!-- TAB 2: ATTENDANCE VIEWS -->
         <div id="view-attendance-root" class="app-view hidden px-4 pt-2 pb-20 bg-transparent">
-            <h2 class="text-lg font-bold mb-3 text-white tracking-tight">Free Haymanot Mezmur</h2>
-            <div id="attendance-mode-actions" class="hidden" aria-hidden="true"></div>
+            <h2 class="text-lg font-bold mb-3 text-white tracking-tight">Attendance</h2>
+            <div id="attendance-mode-actions" class="grid grid-cols-2 gap-3 mb-4">
+                <button type="button" onclick="selectAttendanceMode('mark')" class="rounded-2xl border border-indigo-400/40 bg-gradient-to-br from-indigo-600 to-purple-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-pen-to-square text-2xl mb-2"></i><span class="block font-bold">Enter Student Mark</span>
+                </button>
+                <button type="button" onclick="selectAttendanceMode('attendance')" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-clipboard-check text-2xl mb-2"></i><span class="block font-bold">View Attendance Table</span>
+                </button>
+                <button type="button" onclick="openDirectAttendanceClass(9)" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">የወጣቶች</span>
+                </button>
+                <button type="button" onclick="openDirectAttendanceClass(10)" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">ማእከላዊያን</span>
+                </button>
+                <button type="button" onclick="openDirectAttendanceClass(11)" class="rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">ታዳጊ</span>
+                </button>
+            </div>
             <div id="attendance-class-picker" class="hidden">
                 <div class="flex items-center gap-2 mb-3">
-                    <button type="button" onclick="backToAttendanceModes(); showView('home-root');" class="p-2 -ml-2 text-gray-400"><i class="fa-solid fa-arrow-left"></i></button>
-                    <h3 id="attendance-class-picker-title" class="font-bold text-white">Select Group</h3>
+                    <button type="button" onclick="backToAttendanceModes()" class="p-2 -ml-2 text-gray-400"><i class="fa-solid fa-arrow-left"></i></button>
+                    <h3 id="attendance-class-picker-title" class="font-bold text-white">Select Class</h3>
                 </div>
-                <div class="grid grid-cols-2 gap-3 mb-4" id="attendance-buttons-container"></div>
+                <div class="cls-icon-grid" id="attendance-buttons-container"></div>
             </div>
         </div>
 
@@ -292,7 +312,7 @@
                     <span class="fri-btn-label">Updated Mark</span>
                 </div>
                 <div class="fri-btn-col hidden" id="updated-attendance-col">
-                    <button class="fri-btn" onclick="openUpdatedRecords('attendance')"><i class="fa-solid fa-user-check"></i></button>
+                    <button class="fri-btn" onclick="openUpdatedRecords('attendance')" aria-label="Updated Attendance"><i class="fa-solid fa-user-check"></i></button>
                     <span class="fri-btn-label">Updated</span>
                 </div>
                 <div class="fri-btn-col" id="att-time-change-col" style="position:relative">
@@ -304,7 +324,6 @@
                         <button type="button" onclick="setAttendanceClassDuration(7200)" class="w-full text-left text-sm text-white px-3 py-2 rounded-lg hover:bg-indigo-600">2 hours</button>
                     </div>
                 </div>
-
             </div>
             <p id="attendance-mark-hint" class="hidden"></p>
             <div class="att-table-container">
@@ -362,6 +381,7 @@
                 <div class="mt-4"><label class="block text-sm font-medium text-gray-300 mb-1">Class</label>
                     <div class="relative"><input type="text" id="inp-class" readonly autocomplete="off" placeholder="" onclick="toggleClassPicker(event)" class="w-full bg-gray-800/70 backdrop-blur-sm border border-gray-700 shadow-sm rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all text-gray-100 cursor-pointer">
                     <div id="class-picker" class="hidden absolute z-50 left-0 right-0 top-full mt-2 p-2 rounded-xl border border-gray-600 bg-gray-900 shadow-2xl grid grid-cols-4 gap-2"><button type="button" onclick="chooseClass(1,event)" class="class-choice">1</button><button type="button" onclick="chooseClass(2,event)" class="class-choice">2</button><button type="button" onclick="chooseClass(3,event)" class="class-choice">3</button><button type="button" onclick="chooseClass(4,event)" class="class-choice">4</button><button type="button" onclick="chooseClass(5,event)" class="class-choice">5</button><button type="button" onclick="chooseClass(6,event)" class="class-choice">6</button><button type="button" onclick="chooseClass(7,event)" class="class-choice">7</button><button type="button" onclick="chooseClass(8,event)" class="class-choice">8</button></div></div></div>
+                <div class="mt-3"><label class="block text-sm font-medium text-gray-300 mb-2">Attendance Group</label><div id="attendance-group-picker" class="grid grid-cols-3 gap-2"><button type="button" data-group="ታዳጊ" onclick="chooseAttendanceGroup('ታዳጊ',event)" class="class-choice">ታዳጊ</button><button type="button" data-group="ማእከላዊያን" onclick="chooseAttendanceGroup('ማእከላዊያን',event)" class="class-choice">ማእከላዊያን</button><button type="button" data-group="የወጣቶች" onclick="chooseAttendanceGroup('የወጣቶች',event)" class="class-choice">የወጣቶች</button></div><p id="attendance-group-error" class="hidden text-xs text-red-400 mt-1" aria-live="polite"></p></div>
                 <div class="flex gap-3 mt-6">
                     <button onclick="goToStep(1)" class="w-1/3 bg-gray-700/60 backdrop-blur-sm text-white font-semibold py-4 rounded-xl border border-gray-600 shadow-sm active:bg-gray-600 transition-all">Back</button>
                     <button type="button" onclick="finishRegistration()" class="w-2/3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold py-4 rounded-xl active:scale-[0.98] shadow-lg shadow-indigo-500/30 transition-all">Finish</button>
@@ -408,10 +428,9 @@
     <div id="camera-modal">
         <video id="camera-feed" autoplay playsinline muted></video>
         <canvas id="camera-canvas" style="display:none"></canvas>
-        <div id="cam-countdown"><span id="cam-countdown-num">0:15</span></div>
-        <button class="cam-close-btn" onclick="closeCam()"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" class="cam-close-btn" onclick="closeCam()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
         <div style="position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:40px;z-index:10;">
-            <button class="cam-action-btn" onclick="document.getElementById('qr-hidden-input').click()" title="Upload QR Image"><i class="fa-solid fa-paperclip"></i></button>
+            <button type="button" class="cam-action-btn" onclick="document.getElementById('qr-hidden-input').click()" title="Upload QR Image" aria-label="Attach QR Image"><i class="fa-solid fa-paperclip"></i></button>
         </div>
         <div id="cam-toast"></div>
     </div>
@@ -506,38 +525,23 @@
         </div>
     </div>
 
-    <!-- Home Bottom Controls: Attendance Table & Settings side-by-side -->
-    <div id="home-bottom-fabs" class="home-bottom-fabs" style="display:none">
-        <button id="attendance-table-fab" type="button" class="attendance-table-fab" onclick="toggleAttendanceTableFab()" aria-label="View Attendance Table" title="View Attendance Table">
-            <i id="attendance-table-fab-icon" class="fa-solid fa-clipboard-check"></i>
-        </button>
-        <button id="settings-fab" type="button" class="attendance-table-fab settings-fab" onclick="toggleSettingsPage()" aria-label="Settings" title="Settings">
-            <i class="fa-solid fa-gear"></i>
-        </button>
-    </div>
-
-    <!-- Navigation hidden in the Attendance-only edition -->
-    <div class="hidden">
-        <button id="nav-class" style="display:none" onclick="switchNavTab('class')" class="w-14 h-14 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg flex items-center justify-center active:scale-90 transition-transform">
+    <!-- Floating Bottom Navigation -->
+    <div id="bottom-nav-bar" class="fixed bottom-6 left-0 w-full z-50 flex justify-center gap-4 sm:gap-6">
+        <button id="nav-class" onclick="switchNavTab('class')" class="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform">
             <i class="fa-solid fa-chalkboard-user text-xl"></i>
         </button>
         <button id="nav-attendance" onclick="switchNavTab('attendance')" class="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform">
             <i class="fa-solid fa-clipboard-check text-xl"></i>
         </button>
-        <button id="nav-new" style="display:none" onclick="switchNavTab('new')" class="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform">
+        <button id="nav-new" onclick="switchNavTab('new')" class="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform">
             <i class="fa-solid fa-user-plus text-xl"></i>
+        </button>
+        <button id="nav-settings" onclick="switchNavTab('settings')" aria-label="Settings" title="Settings" class="w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform">
+            <i class="fa-solid fa-gear text-xl"></i>
         </button>
     </div>
 
-    
-<script>
-        // This standalone app has its own storage namespace, separate from v24.
-        const localStorage = {
-            getItem: (key) => window.localStorage.getItem('fh_mezmur_' + key),
-            setItem: (key, value) => window.localStorage.setItem('fh_mezmur_' + key, value),
-            removeItem: (key) => window.localStorage.removeItem('fh_mezmur_' + key)
-        };
-
+    <script>
         // ============================================================
         //   3.png LOGO POSITION CONTROL — THE CONTROL IS HERE (code ውስጥ, ከላይ ፊትለፊት)
         //   3.png is placed in TWO spots: above Full Name (front card, mini size)
@@ -549,8 +553,8 @@
         //   Edit the numbers below and save the file — that is the whole control.
         // ============================================================
         const ID_LOGO_DEFAULTS = {
-            front: { size: 28, dx: 0, dy: 0, left: 0, right: 0, up: 0, down: 0 }, // above Full Name
-            qr:    { size: 40, dx: 0, dy: 0 } // inside QR center
+            front: { size: 34, dx: 0, dy: 0, left: 0, right: 0, up: 0, down: 0 }, // above Full Name
+            qr:    { size: 48, dx: 0, dy: 0 } // inside QR center
         };
         // Logo position/size is controlled independently inside ID_LAYOUT (download) and ID_LAYOUT_preview (page/preview).
         function getLogoPos(mode, layout) {
@@ -576,14 +580,14 @@
         });
 
         const ID_LAYOUT = {
-            churchName: { fontSize: "13px", fontWeight: "800", color: "#1e3a8a", marginTop: "10px", marginBottom: "4px", marginLeft: "0px", marginRight: "0px" },
-            classNameText: { fontSize: "14px", fontWeight: "700", color: "#4f46e5", marginTop: "10px", marginBottom: "10px", marginLeft: "0px", marginRight: "20px" },
-            detailsText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "-25px", marginBottom: "0px", marginLeft: "-10px", marginRight: "0px" },
-            profilePic: { width: "96px", height: "96px", borderRadius: "50%", border: "3px #EdB200", ringGap: "4px", marginTop: "-45px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
-            logoAboveName: { size: 28, dx: 0, dy: 0, left: 0, right: 0, up: 0, down: 0 },
-            qrLogo: { size: 40, dx: 0, dy: 0 },
+            churchName: { fontSize: "13px", fontWeight: "800", color: "#1e3a8a", marginTop: "-5px", marginBottom: "4px", marginLeft: "0px", marginRight: "0px" },
+            classNameText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "65px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
+            detailsText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "65px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
+            profilePic: { width: "96px", height: "96px", borderRadius: "50%", border: "3px #EdB200", borderWidth: "3", borderColor: "#EdB200", borderStyle: "dotted", ringGap: "4px", marginTop: "35px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
+            logoAboveName: { size: 34, dx: 0, dy: 0, left: 0, right: 0, up: 0, down: 0 },
+            qrLogo: { size: 48, dx: 0, dy: 0, left: 0, right: 0, up: 0, down: 0 },
             qrCode: { width: 180, height: 180, bgColor: "transparent", borderRadius: "0px", padding: "0px", marginTop: "0px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px", dotsColor: "#000000", dotsType: "rounded", cornersSquareColor: "#000000", cornersSquareType: "extra-rounded", cornersDotColor: "#000000", cornersDotType: "dot" },
-            emergencyText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelFontSize: "10px", marginTop: "0px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" }
+            emergencyText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelFontSize: "10px", marginTop: "0px", marginBottom: "0px", marginLeft: "-10px", marginRight: "0px" }
         };
 
         // Independent layout controls for downloaded PNG files.
@@ -594,13 +598,13 @@
         // Edit this object to change the page/preview only. It does NOT affect PNG downloads.
         const ID_LAYOUT_preview = {
             churchName: { fontSize: "13px", fontWeight: "800", color: "#1e3a8a", marginTop: "0px", marginBottom: "4px", marginLeft: "0px", marginRight: "0px" },
-            classNameText: { fontSize: "14px", fontWeight: "700", color: "#4f46e5", marginTop: "10px", marginBottom: "10px", marginLeft: "0px", marginRight: "20px" },
-            detailsText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "1px", marginBottom: "0px", marginLeft: "-10px", marginRight: "0px" },
-            profilePic: { width: "96px", height: "96px", borderRadius: "50%", border: "3px #EdB200", ringGap: "4px", marginTop: "-45px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
-            logoAboveName: { size: 28, dx: 0, dy: 0, left: 8, right: 0, up: 0, down: 0 },
-            qrLogo: { size: 40, dx: 0, dy: 0 },
+            classNameText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "1px", marginBottom: "0px", marginLeft: "-15px", marginRight: "0px" },
+            detailsText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelWidth: "80px", marginTop: "1px", marginBottom: "0px", marginLeft: "-15px", marginRight: "0px" },
+            profilePic: { width: "96px", height: "96px", borderRadius: "50%", border: "3px #EdB200", borderWidth: "3", borderColor: "#EdB200", borderStyle: "dotted", ringGap: "4px", marginTop: "-45px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px" },
+            logoAboveName: { size: 34, dx: 0, dy: 0, left: 8, right: 0, up: 0, down: 0 },
+            qrLogo: { size: 48, dx: 0, dy: 0, left: 0, right: 0, up: 0, down: 0 },
             qrCode: { width: 180, height: 180, bgColor: "transparent", borderRadius: "0px", padding: "0px", marginTop: "0px", marginBottom: "0px", marginLeft: "0px", marginRight: "0px", dotsColor: "#000000", dotsType: "rounded", cornersSquareColor: "#000000", cornersSquareType: "extra-rounded", cornersDotColor: "#000000", cornersDotType: "dot" },
-            emergencyText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelFontSize: "10px", marginTop: "0px", marginBottom: "0px", marginLeft: "0px", marginRight: "20px" }
+            emergencyText: { fontSize: "11px", fontWeight: "600", color: "#111827", labelColor: "#6b7280", labelFontSize: "10px", marginTop: "0px", marginBottom: "0px", marginLeft: "-10px", marginRight: "0px" }
         };
 
         // ============================================================
@@ -631,6 +635,15 @@
 
         // ---- Shared ID card HTML builders (page = enlarged ID_LAYOUT_preview, preview = compact ID_LAYOUT_preview) ----
         function idQRData(student) { return `ID: ${student.id}\nName: ${student.firstName} ${student.lastName}\nClass: ${student.className}\nPhone: ${student.phone || 'N/A'}`; }
+        function applyQrLogoOffset(svg, logoPos) {
+            if (!svg || !logoPos) return;
+            const logo = svg.querySelector('image');
+            if (!logo) return;
+            const dx = Number(logoPos.dx) || 0, dy = Number(logoPos.dy) || 0;
+            if (dx || dy) logo.setAttribute('transform', `translate(${dx} ${dy})`);
+            else logo.removeAttribute('transform');
+        }
+
         function renderQrInto(containerEl, student, size, layout = ID_LAYOUT) {
             if (!containerEl) return;
             const q = layout.qrCode;
@@ -652,11 +665,11 @@
             qr.append(containerEl);
             const svg = containerEl.querySelector('svg');
             ensureQrViewBox(svg);
-            if (svg) { svg.style.position = 'relative'; svg.style.zIndex = '1'; }
+            if (svg) { svg.style.position = 'relative'; svg.style.zIndex = '1'; applyQrLogoOffset(svg, LP); }
             requestAnimationFrame(() => {
                 const liveSvg = containerEl.querySelector('svg');
                 ensureQrViewBox(liveSvg);
-                if (liveSvg) { liveSvg.style.position = 'relative'; liveSvg.style.zIndex = '1'; }
+                if (liveSvg) { liveSvg.style.position = 'relative'; liveSvg.style.zIndex = '1'; applyQrLogoOffset(liveSvg, LP); }
             });
         }
         // ID template background images: FRONT uses 1.png, BACK uses 2.png (no other names).
@@ -685,9 +698,9 @@
             const P = L.profilePic;
             // Circular photo wrapped in a dotted yellow ring ("yellow line dot circle"),
             // ring separated from the photo by ringGap. Reads style/color from P.border.
-            const bstyle = (String(P.border).match(/dotted|dashed|solid/) || ['dotted'])[0];
-            const bcolor = (String(P.border).match(/#[0-9a-fA-F]{3,8}/) || ['#facc15'])[0];
-            const bw = Math.max(1.5, (parseFloat(P.border) || 3) * K);
+            const bstyle = P.borderStyle || (String(P.border).match(/dotted|dashed|solid/) || ['dotted'])[0];
+            const bcolor = P.borderColor || (String(P.border).match(/#[0-9a-fA-F]{3,8}/) || ['#facc15'])[0];
+            const bw = Math.max(1, (parseFloat(P.borderWidth ?? P.border) || 3) * K);
             const ringGap = Math.max(2, (parseFloat(P.ringGap) || 4) * K);
             const D = Math.round((parseFloat(P.width) || 96) * K);
             const DH = Math.round((parseFloat(P.height) || parseFloat(P.width) || 96) * K);
@@ -711,11 +724,11 @@
                     </div>
                     <div style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:${Math.round(16 * K)}px;margin-top:${Math.round(-12 * K)}px;padding:${Math.round(8 * K)}px;">
                         <div style="font-size: ${D.fontSize}; font-weight: ${D.fontWeight}; color: ${D.color}; margin-top: ${D.marginTop}; margin-bottom: ${D.marginBottom}; margin-left: ${D.marginLeft}; margin-right: ${D.marginRight}; padding: ${Math.round(8 * K)}px; flex: 1; line-height: 1.5;">
-                            ${row('Full Name :', `${student.firstName} ${student.lastName}`)}
+                            ${row('Full Name :', `${student.firstName || ''} ${student.lastName || ''}`.trim() || 'N/A')}
                             ${row('Age :', student.age || 'N/A')}
                             ${row('Phone :', student.phone || 'N/A')}
                             ${row('Sex :', student.sex || 'N/A')}
-                            ${row('Class :', student.className || 'N/A', L.classNameText)}
+                            ${row('Class :', student.className || 'N/A', D)}
                         </div>
                         <div style="flex-shrink:0;">${idPhotoHTML(student, L, K)}</div>
                     </div>
@@ -756,14 +769,23 @@
             } catch (e) {}
         }
         let base64Image = null;
+        let selectedAttendanceGroup = '';
         let currentStudentId = null;
         const views = document.querySelectorAll('.app-view');
-        const navBtns = { 'class': document.getElementById('nav-class'), 'attendance': document.getElementById('nav-attendance'), 'new': document.getElementById('nav-new') };
+        const navBtns = { 'class': document.getElementById('nav-class'), 'attendance': document.getElementById('nav-attendance'), 'new': document.getElementById('nav-new'), 'settings': document.getElementById('nav-settings') };
+        function switchNavTabVisualOnly(tabName) {
+            Object.keys(navBtns).forEach(key => {
+                const btn = navBtns[key];
+                if (!btn) return;
+                if (key === tabName) btn.className = "w-14 h-14 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg flex items-center justify-center active:scale-90 transition-transform";
+                else btn.className = "w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform";
+            });
+        }
 
         function showModal(title, message) { setTimeout(fhSyncBackHistory, 0); document.getElementById('modalTitle').innerText = title; document.getElementById('modalMessage').innerText = message; const modal = document.getElementById('customModal'); const content = document.getElementById('modalContent'); modal.classList.remove('hidden'); modal.classList.add('flex'); setTimeout(() => { content.classList.remove('scale-95'); content.classList.add('scale-100'); }, 10); }
         function hideModal() { const modal = document.getElementById('customModal'); const content = document.getElementById('modalContent'); content.classList.remove('scale-100'); content.classList.add('scale-95'); setTimeout(() => { modal.classList.remove('flex'); modal.classList.add('hidden'); }, 200); }
 
-        function initApp() { generateClassButtons(); backToAttendanceModes(); showView('home-root'); }
+        function initApp() { generateClassButtons(); showView('home-root'); switchNavTabVisualOnly(''); }
         // Start on empty home page instead of auto-opening a student ID
         let _autoOpened = true;
         function autoOpenFirstStudentID() { return; }
@@ -776,66 +798,41 @@
             showView('class-root');
         }
         function switchNavTab(tabName) { 
-            Object.keys(navBtns).forEach(key => { 
-                const btn = navBtns[key]; 
-                if (key === tabName) btn.className = "w-14 h-14 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg flex items-center justify-center active:scale-90 transition-transform"; 
-                else btn.className = "w-14 h-14 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-indigo-300 shadow-lg flex items-center justify-center active:scale-90 transition-transform"; 
-            }); 
+            const activeView = [...document.querySelectorAll('.app-view')].find(v => !v.classList.contains('hidden'));
+            const activeId = activeView ? activeView.id : '';
+            const isTabActive =
+                (tabName === 'settings' && activeId === 'view-settings') ||
+                (tabName === 'class' && ['view-class-root', 'view-class-list', 'view-student-detail'].includes(activeId)) ||
+                (tabName === 'attendance' && ['view-attendance-root', 'view-attendance-list'].includes(activeId)) ||
+                (tabName === 'new' && activeId === 'view-new-root');
+            if (isTabActive) {
+                if (tabName === 'new' && typeof editingStudentId !== 'undefined' && editingStudentId) {
+                    editingStudentId = null;
+                    base64Image = null;
+                    const h2 = document.querySelector('#view-new-root h2');
+                    if (h2) h2.innerText = 'Register';
+                    const cancelBtn = document.getElementById('edit-cancel-btn');
+                    if (cancelBtn) cancelBtn.classList.add('hidden');
+                }
+                showView('home-root');
+                switchNavTabVisualOnly('');
+                return;
+            }
+            if (tabName === 'settings') { openSettingsPage(); return; }
+            switchNavTabVisualOnly(tabName);
             if (tabName === 'class') showView('class-root'); 
             if (tabName === 'attendance') { backToAttendanceModes(); showView('attendance-root'); } 
-            if (tabName === 'new') { showView('new-root'); goToStep(1); } 
+            if (tabName === 'new') { if (!editingStudentId) restoreAttendanceGroupSelection(''); showView('new-root'); goToStep(1); } 
         }
-        function showView(viewId) { setTimeout(fhSyncBackHistory, 0); views.forEach(v => v.classList.add('hidden')); const target = document.getElementById('view-' + viewId); if(target) { target.classList.remove('hidden'); target.classList.add('fade-in'); document.getElementById('main-container').scrollTop = 0; } updateAttendanceTableFab(viewId); }
-        function updateAttendanceTableFab(viewId) {
-            const wrap = document.getElementById('home-bottom-fabs');
-            const fab = document.getElementById('attendance-table-fab');
-            const settingsFab = document.getElementById('settings-fab');
-            const icon = document.getElementById('attendance-table-fab-icon');
-            if (!fab || !icon || !wrap) return;
-            const activeId = viewId ? 'view-' + viewId : ([...document.querySelectorAll('.app-view')].find(v => !v.classList.contains('hidden')) || {}).id;
-            const onHome = activeId === 'view-home-root';
-            const onSettings = activeId === 'view-settings';
-            const onAttendancePage = activeId === 'view-attendance-root' || activeId === 'view-attendance-list';
-            wrap.style.display = (onHome || onSettings || onAttendancePage) ? 'flex' : 'none';
-            const picker = document.getElementById('attendance-class-picker');
-            const isReturning = activeId === 'view-attendance-list' || (activeId === 'view-attendance-root' && picker && !picker.classList.contains('hidden'));
-            fab.classList.toggle('return-mode', !!isReturning);
-            icon.className = isReturning ? 'fa-solid fa-arrow-left' : 'fa-solid fa-clipboard-check';
-            fab.setAttribute('aria-label', isReturning ? 'Return to Home' : 'View Attendance Table');
-            fab.title = isReturning ? 'Return to Home' : 'View Attendance Table';
-            if (settingsFab) {
-                settingsFab.style.display = (onHome || onSettings || activeId === 'view-attendance-root') ? 'flex' : 'none';
-                settingsFab.classList.toggle('return-mode', !!onSettings);
-            }
-        }
-        function toggleSettingsPage() {
-            const settingsEl = document.getElementById('view-settings');
-            if (settingsEl && !settingsEl.classList.contains('hidden')) {
-                closeSettingsPage(true);
-                return;
-            }
-            openSettingsPage();
-        }
-        function toggleAttendanceTableFab() {
-            const active = [...document.querySelectorAll('.app-view')].find(v => !v.classList.contains('hidden'));
-            if (!active) return;
-            if (active.id === 'view-home-root' || active.id === 'view-settings') {
-                selectAttendanceMode('attendance');
-                showView('attendance-root');
-                return;
-            }
-            if (active.id === 'view-attendance-list') {
-                const actions = document.getElementById('attendance-mode-actions');
-                const picker = document.getElementById('attendance-class-picker');
-                if (actions) actions.classList.add('hidden');
-                if (picker) picker.classList.remove('hidden');
-                showView('attendance-root');
-                return;
-            }
-            if (active.id === 'view-attendance-root') {
-                backToAttendanceModes();
-                showView('home-root');
-            }
+        function showView(viewId) {
+            views.forEach(v => v.classList.add('hidden'));
+            const target = document.getElementById('view-' + viewId);
+            if (target) { target.classList.remove('hidden'); target.classList.add('fade-in'); document.getElementById('main-container').scrollTop = 0; }
+            const navBar = document.getElementById('bottom-nav-bar');
+            const camOpen = !!(document.getElementById('camera-modal')?.classList.contains('active'));
+            if (navBar) navBar.classList.toggle('hidden', camOpen);
+            if (viewId === 'home-root') switchNavTabVisualOnly('');
+            setTimeout(fhSyncBackHistory, 0);
         }
         function generateClassButtons() {
             const classContainer = document.getElementById('class-buttons-container');
@@ -851,35 +848,31 @@
                 classContainer.appendChild(classBtn);
             }
 
-            // Mezmur attendance picker displays only the 3 Fre-style group icons: የወጣቶች, ታዳጊ, ማእከላዊያን (Classes 4–8 removed).
-            const attendanceChoices = [
-                { number: 9, label: 'የወጣቶች' },
-                { number: 11, label: 'ታዳጊ' },
-                { number: 10, label: 'ማእከላዊያን' }
-            ];
-            attendanceChoices.forEach(choice => {
+            // The two picker actions contain Classes 1–8 only.
+            // Classes 9–11 are separate direct buttons on the Attendance home screen.
+            for (let i = 1; i <= 8; i++) {
                 const attBtn = document.createElement('button');
-                attBtn.type = 'button';
-                attBtn.className = 'rounded-2xl border border-emerald-400/30 bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-lg active:scale-95 transition';
-                attBtn.dataset.classNumber = String(choice.number);
-                attBtn.innerHTML = `<i class="fa-solid fa-users text-2xl mb-2"></i><span class="block font-bold">${choice.label}</span>`;
+                attBtn.className = 'cls-icon-btn';
+                attBtn.dataset.classNumber = String(i);
+                attBtn.innerHTML = `<div class="cls-icon-circle"><i class="fa-solid fa-users"></i></div><span class="cls-icon-label">Class ${i}</span>${arrow}`;
                 attBtn.onclick = () => {
+                    // Read the mode chosen in the Attendance picker, not a stale global value.
                     const selectedMode = attContainer.dataset.mode || attendanceMode;
-                    openAttendanceTable(choice.number, selectedMode === 'mark');
+                    openAttendanceTable(i, selectedMode === 'mark');
                 };
                 attContainer.appendChild(attBtn);
-            });
+            }
         }
 
         let attendanceMode = 'attendance';
 
+        // Class 9, 10 and 11 open their Attendance tables directly from the
+        // Attendance home screen; they are not part of the Mark/class picker.
         function openDirectAttendanceClass(classNum) {
-            const n = Number(classNum);
-            if (!Number.isInteger(n) || n < 1 || n > 11) return;
             attendanceMode = 'attendance';
             const attContainer = document.getElementById('attendance-buttons-container');
             if (attContainer) attContainer.dataset.mode = 'attendance';
-            openAttendanceTable(n, false);
+            openAttendanceTable(Number(classNum), false);
         }
 
         function selectAttendanceMode(mode) {
@@ -889,12 +882,15 @@
             document.getElementById('attendance-mode-actions').classList.add('hidden');
             document.getElementById('attendance-class-picker').classList.remove('hidden');
             document.getElementById('attendance-class-picker-title').textContent =
-                attendanceMode === 'mark' ? 'Mark — Select Group' : 'Attendance — Select Group';
-            const buttons = document.querySelectorAll('#attendance-buttons-container button');
-            buttons.forEach((btn) => {
-                btn.classList.remove('hidden');
+                attendanceMode === 'mark' ? 'Mark — Select Class' : 'Attendance — Select Class';
+            const buttons = document.querySelectorAll('#attendance-buttons-container .cls-icon-btn');
+            buttons.forEach((btn, index) => {
+                const classNumber = Number(btn.dataset.classNumber || (index + 1));
+                const icon = btn.querySelector('.cls-icon-circle i');
+                if (icon) icon.className = attendanceMode === 'mark' ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-clipboard-check';
+                // Class 9, 10 and 11 are available only in Attendance, not Mark.
+                btn.classList.toggle('hidden', attendanceMode === 'mark' && classNumber > 8);
             });
-            updateAttendanceTableFab('attendance-root');
         }
         function backToAttendanceModes() {
             const actions = document.getElementById('attendance-mode-actions');
@@ -904,14 +900,61 @@
             attendanceMode = 'attendance';
             const attContainer = document.getElementById('attendance-buttons-container');
             if (attContainer) attContainer.dataset.mode = 'attendance';
-            updateAttendanceTableFab('attendance-root');
         }
 
-        function openClassStudents(classNum) { document.getElementById('class-list-title').innerText = `Class ${classNum}`; const container = document.getElementById('class-students-container'); container.innerHTML = ''; const classStudents = students.filter(s => getCleanClassNumber(s.className) == classNum); if (classStudents.length === 0) { container.innerHTML = `<p class="text-gray-400 text-center py-10 bg-gray-800/50 rounded-2xl border border-gray-700">No students found in this class.</p>`; } else { classStudents.forEach(student => { const btn = document.createElement('button'); btn.className = "w-full text-left px-4 py-4 rounded-2xl bg-gray-800/60 backdrop-blur-md border border-gray-700 shadow-sm active:bg-gray-700 font-medium text-gray-100 flex items-center gap-3 transition-all"; let avatar = `<div class="w-10 h-10 rounded-full bg-indigo-900/50 text-indigo-300 flex items-center justify-center font-bold text-sm shrink-0">${student.firstName.charAt(0)}</div>`; if (student.pic) avatar = `<img src="${student.pic}" class="w-10 h-10 rounded-full object-cover shrink-0" onerror="this.src='https://placehold.co/100x100/6366f1/ffffff?text=${student.firstName.charAt(0)}'">`; btn.innerHTML = `${avatar} <span class="font-semibold">${student.firstName} ${student.lastName}</span>`; btn.onclick = () => openStudentDetail(student.id); container.appendChild(btn); }); } showView('class-list'); }
+        function openClassStudents(classNum) {
+            const cls = Number(getCleanClassNumber(classNum)) || Number(classNum);
+            document.getElementById('class-list-title').innerText = `Class ${cls}`;
+            const container = document.getElementById('class-students-container');
+            const renderList = () => {
+                container.innerHTML = '';
+                const classStudents = students.filter(s => getCleanClassNumber(s.className) == cls);
+                if (classStudents.length === 0) {
+                    container.innerHTML = `<p class="text-gray-400 text-center py-10 bg-gray-800/50 rounded-2xl border border-gray-700">No students found in this class.</p>`;
+                } else {
+                    classStudents.forEach(student => {
+                        const btn = document.createElement('button');
+                        btn.className = "w-full text-left px-4 py-4 rounded-2xl bg-gray-800/60 backdrop-blur-md border border-gray-700 shadow-sm active:bg-gray-700 font-medium text-gray-100 flex items-center gap-3 transition-all";
+                        let avatar = `<div class="w-10 h-10 rounded-full bg-indigo-900/50 text-indigo-300 flex items-center justify-center font-bold text-sm shrink-0">${(student.firstName || '?').charAt(0)}</div>`;
+                        if (student.pic) avatar = `<img src="${student.pic}" class="w-10 h-10 rounded-full object-cover shrink-0" onerror="this.src='https://placehold.co/100x100/6366f1/ffffff?text=${(student.firstName || '?').charAt(0)}'">`;
+                        btn.innerHTML = `${avatar} <span class="font-semibold">${student.firstName || ''} ${student.lastName || ''}</span>`;
+                        btn.onclick = () => openStudentDetail(student.id);
+                        container.appendChild(btn);
+                    });
+                }
+            };
+            if (isLazyMode() && !fhLoadedClasses.has(String(cls)) && students.filter(s => getCleanClassNumber(s.className) == cls).length === 0) {
+                container.innerHTML = `<p class="text-indigo-300 text-center py-10 bg-gray-800/50 rounded-2xl border border-gray-700">Loading Class ${cls}...</p>`;
+                showView('class-list');
+                fhLazyFetchClassRoster(cls).then(renderList);
+                return;
+            }
+            renderList();
+            showView('class-list');
+            if (isLazyMode() && !fhLoadedClasses.has(String(cls))) {
+                fhLazyFetchClassRoster(cls).then(() => {
+                    const active = document.getElementById('view-class-list');
+                    if (active && !active.classList.contains('hidden')) renderList();
+                });
+            }
+        }
 
         function openStudentDetail(id) {
-            const student = students.find(s => s.id === id);
+            const student = students.find(s => String(s.id) === String(id));
             if (!student) return;
+            if (student._summaryOnly && !fhLoadedDetails.has(String(id))) {
+                currentStudentId = id;
+                const cardEl = document.getElementById('student-id-card');
+                if (cardEl) cardEl.innerHTML = '<div class="py-12 text-center text-indigo-300 font-medium">Loading Student ID...</div>';
+                showView('student-detail');
+                fhLazyFetchSingleStudentDetail(id).then((loaded) => {
+                    if (String(currentStudentId) === String(id)) {
+                        if (loaded && !loaded._summaryOnly) openStudentDetail(id);
+                        else if (cardEl) cardEl.innerHTML = '<div class="py-12 text-center text-amber-300 font-medium">Connect to internet to load full ID card.</div>';
+                    }
+                });
+                return;
+            }
             currentStudentId = id;
             currentIDSide = 0;
             const card = document.getElementById('student-id-card');
@@ -1003,81 +1046,65 @@
                 { id: 'id-preview-layout-fields', layout: ID_LAYOUT_preview, kind: 'preview' },
                 { id: 'id-download-layout-fields', layout: ID_LAYOUT, kind: 'download' }
             ];
-
             configs.forEach(cfg => {
                 const host = document.getElementById(cfg.id);
                 if (!host) return;
-
                 const fields = [];
-                // Keep position controls only for every layout section.
-                // Left/Right map to marginLeft/marginRight; Up/Down map to
-                // marginTop/marginBottom. Text size, colors, fonts, dimensions,
-                // QR styling, and all other controls are hidden from both panels.
-                const positionProps = [
-                    ['left', 'Left'],
-                    ['right', 'Right'],
-                    ['up', 'Up'],
-                    ['down', 'Down'],
-                    ['marginLeft', 'Left'],
-                    ['marginRight', 'Right'],
-                    ['marginTop', 'Up'],
-                    ['marginBottom', 'Down']
-                ];
-
+                // Keep the existing four-way position controls and expose only the
+                // requested logo, QR, profile size and profile-border properties.
                 Object.keys(cfg.layout).forEach(section => {
                     const values = cfg.layout[section];
                     if (!values || typeof values !== 'object') return;
-                    positionProps.forEach(([prop, label]) => {
-                        const value = values[prop];
-                        if (value === undefined || value === null) return;
-                        fields.push({ section, prop, value, label });
+                    ['marginLeft','marginRight','marginTop','marginBottom'].forEach(prop => {
+                        if (values[prop] !== undefined) fields.push({section, prop, value:values[prop]});
                     });
                 });
-
+                const extras = {
+                    logoAboveName: ['size','left','right','up','down'],
+                    qrLogo: ['size','left','right','up','down'],
+                    qrCode: ['width','height'],
+                    profilePic: ['width','height','borderWidth','borderColor','borderStyle']
+                };
+                Object.entries(extras).forEach(([section, props]) => props.forEach(prop => {
+                    const values = cfg.layout[section];
+                    if (values && values[prop] !== undefined) fields.push({section, prop, value:values[prop]});
+                }));
                 host.innerHTML = fields.map((f, index) => {
-                    const path = `${f.section}.${f.prop}`;
-                    const label = path.replace(/([A-Z])/g, ' $1');
-                    return `<div class="id-layout-field"><label for="${cfg.kind}-layout-${index}">${escapeHTML(label)}</label><input id="${cfg.kind}-layout-${index}" data-section="${escapeHTML(f.section)}" data-prop="${escapeHTML(f.prop)}" value="${escapeHTML(String(f.value))}" type="text" autocomplete="off" inputmode="decimal"></div>`;
+                    const friendly = { 'logoAboveName.size':'Logo Size', 'qrLogo.size':'QR Center Logo Size', 'qrCode.width':'QR Code Width / Size', 'qrCode.height':'QR Code Height / Size' };
+                    const label = friendly[`${f.section}.${f.prop}`] || `${f.section} ${f.prop}`.replace(/([A-Z])/g, ' $1');
+                    const isColor = /Color$/.test(f.prop);
+                    const isStyle = f.prop === 'borderStyle';
+                    const inputType = isColor || isStyle ? 'text' : 'number';
+                    return `<div class="id-layout-field"><label for="${cfg.kind}-layout-${index}">${escapeHTML(label)}</label><input id="${cfg.kind}-layout-${index}" data-section="${escapeHTML(f.section)}" data-prop="${escapeHTML(f.prop)}" value="${escapeHTML(String(f.value))}" type="${inputType}" autocomplete="off" inputmode="${isColor || isStyle ? 'text' : 'decimal'}" step="1"></div>`;
                 }).join('');
-
                 host.querySelectorAll('input[data-section]').forEach(input => {
                     const applyValue = (finalize = false) => {
-                        const section = input.dataset.section;
-                        const prop = input.dataset.prop;
-                        const oldValue = cfg.layout[section][prop];
-                        const raw = input.value.trim();
-
-                        // Keep the previous valid value while the user temporarily clears a field.
-                        if (raw === '') return;
-
+                        const section = input.dataset.section, prop = input.dataset.prop;
+                        const oldValue = cfg.layout[section][prop], raw = input.value.trim();
+                        if (!raw) return;
                         let value = raw;
                         if (typeof oldValue === 'number') {
-                            const parsed = Number(raw);
-                            if (!Number.isFinite(parsed)) return;
-                            value = parsed;
-                        } else if (typeof oldValue === 'string') {
+                            const parsed = Number(raw); if (!Number.isFinite(parsed)) return; value = parsed;
+                        } else if (typeof oldValue === 'string' && !/Color$/.test(prop) && prop !== 'borderStyle') {
                             const oldMatch = oldValue.match(/^\s*(-?\d+(?:\.\d+)?)(px|%|rem|pt|em|vh|vw)?\s*$/i);
                             const newMatch = raw.match(/^\s*(-?\d+(?:\.\d+)?)(px|%|rem|pt|em|vh|vw)?\s*$/i);
-                            if (newMatch) {
-                                const unit = newMatch[2] || (oldMatch ? oldMatch[2] : '');
-                                value = newMatch[1] + unit;
-                            }
+                            if (newMatch) value = newMatch[1] + (newMatch[2] || (oldMatch ? oldMatch[2] : ''));
+                            else if (prop === 'borderStyle' && ['solid','dashed','dotted'].includes(raw.toLowerCase())) value = raw.toLowerCase();
+                            else if (/Color$/.test(prop) && /^#[0-9a-f]{3,8}$/i.test(raw)) value = raw;
+                            else if (/Color$/.test(prop)) return;
                         }
-
                         cfg.layout[section][prop] = value;
-
+                        // Keep legacy composite border string synchronized for old render paths.
+                        if (section === 'profilePic' && ['borderWidth','borderColor','borderStyle'].includes(prop)) {
+                            const P = cfg.layout.profilePic;
+                            P.border = `${P.borderWidth || 3}px ${P.borderStyle || 'dotted'} ${P.borderColor || '#EdB200'}`;
+                        }
                         if (cfg.kind === 'preview') {
                             ID_PAGE_LAYOUT = scaleIDLayout(ID_LAYOUT_preview, ID_PAGE_K);
                             refreshIDLayoutImmediately(ID_LAYOUT_preview, 'preview');
-                        } else {
-                            refreshIDLayoutImmediately(ID_LAYOUT, 'download');
                         }
-
-                        // Normalize only when editing is committed; never rebuild the input
-                        // while typing, so focus and cursor position remain stable.
                         if (finalize) input.value = String(value);
                     };
-
                     input.addEventListener('input', () => applyValue(false));
                     input.addEventListener('change', () => applyValue(true));
                     input.addEventListener('blur', () => applyValue(true));
@@ -1092,6 +1119,12 @@
                 const deletedId = student.id;
                 const classNum = getCleanClassNumber(student.className);
                 students = students.filter(s => s.id !== deletedId);
+                if (fbReady && navigator.onLine) {
+                    const delUpdates = {};
+                    delUpdates['studentDetails/' + deletedId] = null;
+                    if (classNum) delUpdates['studentIndexByClass/' + classNum + '/' + deletedId] = null;
+                    fb.update(fb.ref(fb.db), delUpdates).catch(() => {});
+                }
                 persistStudents();
                 const attendance = getAttendanceData();
                 delete attendance[deletedId];
@@ -1143,8 +1176,7 @@
         }
 
         function openAttendanceTable(classNum, editMode = attendanceMode === 'mark') {
-            classNum = Number(classNum);
-            if (!Number.isInteger(classNum) || classNum < 1 || classNum > 11) return;
+            
             const pickerEl = document.getElementById('attendance-class-picker');
             fhAttendanceFromPicker = !!(pickerEl && !pickerEl.classList.contains('hidden'));
             currentClass = classNum;
@@ -1165,7 +1197,7 @@
             if (markUpdates) markUpdates.classList.toggle('hidden', !editMode);
             if (attendanceUpdates) attendanceUpdates.classList.toggle('hidden', editMode);
             renderAttendanceTable(classNum);
-            if (attendanceMode === 'mark' && Number(classNum) >= 1 && Number(classNum) <= 11) {
+            if (attendanceMode === 'mark' && Number(classNum) >= 1 && Number(classNum) <= 8) {
                 const markBody = document.getElementById('attendance-table-body');
                 if (markBody) markBody.dataset.activeMarkClass = String(classNum);
             }
@@ -1204,14 +1236,31 @@
                 tbody.addEventListener('dblclick', event => {
                     const cell = event.target.closest('td.att-mark-cell');
                     if (!cell || cell.querySelector('input')) return;
-                    const studentId = cell.dataset.studentId;
                     const markIndex = Number(cell.dataset.markIndex);
+                    const studentId = cell.dataset.studentId;
                     if (!studentId || !Number.isInteger(markIndex) || markIndex < 0 || markIndex > 25) return;
                     const mode = tbody.dataset.mode === 'attendance' ? 'attendance' : 'mark';
                     const value = String(cell.dataset.value ?? '');
-                    const isPermission = isPermissionRecord(studentId, markIndex, mode);
-                    if (value === '0') { event.preventDefault(); event.stopImmediatePropagation(); requestCellUpdate(cell, mode, true); return; }
-                    if (isPermission || value !== '') { event.preventDefault(); event.stopImmediatePropagation(); requestCellUpdate(cell, mode); }
+                    const isPermission = value === '2' && (cell.title || '').startsWith('Permission');
+                    // Permission changes must use the same reason-based update flow
+                    // in both Marks and Attendance. Do not apply Permission immediately.
+                    if (value === '0') {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        requestCellUpdate(cell, mode, true);
+                        return;
+                    }
+                    if (isPermission) {
+                        event.preventDefault();
+                        event.stopImmediatePropagation();
+                        requestCellUpdate(cell, mode);
+                        return;
+                    }
+                    // Only populated cells open the reason-based update flow.
+                    if (value === '') return;
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    requestCellUpdate(cell, mode);
                 });
             }
             const classStudents = classStudentsOf(classNum).sort((a, b) => a.firstName.localeCompare(b.firstName));
@@ -1238,8 +1287,7 @@
                     const val = String(marks[i] ?? '');
                     if (val !== '') {
                         total += parseInt(val) || 0;
-                        const isPermission = isPermissionRecord(student.id, i, tableMode);
-                        html += `<td data-value="${val}" data-student-id="${student.id}" data-mark-index="${i}" class="att-mark-cell" title="${isPermission ? `Permission Mark ${i + 1}` : `Mark ${i + 1}: Score ${val}`} "><span style="color:${MARK_COLORS[val] || '#f3f4f6'};font-size:1.1rem;font-weight:bold">${val}</span>${hasCellUpdate(student.id, i, tableMode) ? `<i class="fa-solid ${tableMode === 'mark' ? 'fa-pen' : 'fa-user-check'} text-amber-400" title="Updated ${tableMode}" style="font-size:9px;margin-left:3px"></i>` : ''}</td>`;
+                        html += `<td data-value="${val}" data-student-id="${student.id}" data-mark-index="${i}" class="att-mark-cell" title="Mark ${i + 1}: Score ${val}"><span style="color:${MARK_COLORS[val] || '#f3f4f6'};font-size:1.1rem;font-weight:bold">${val}</span>${hasCellUpdate(student.id, i, tableMode) ? `<i class="fa-solid ${tableMode === 'mark' ? 'fa-pen' : 'fa-user-check'} text-amber-400" title="Updated ${tableMode}" style="font-size:9px;margin-left:3px"></i>` : ''}</td>`;
                     } else if (beforeRegistrationIdx > 0 && i < beforeRegistrationIdx) {
                         // Marks before this student's registration/first attendance show zero
                         // show 0 — display only, not counted in total/percent, not clickable
@@ -1254,6 +1302,27 @@
                 
                 tr.innerHTML = html; tbody.appendChild(tr); c++;
             });
+        }
+
+        function togglePermissionCell(cell, mode = getActiveAttendanceMode()) {
+            const studentId = String(cell.dataset.studentId || '');
+            const markIndex = Number(cell.dataset.markIndex);
+            if (!studentId || !Number.isInteger(markIndex) || markIndex < 0 || markIndex > 25) return;
+            const data = getDataForMode(mode);
+            if (!Array.isArray(data[studentId])) data[studentId] = Array(26).fill('');
+            const current = String(cell.dataset.value ?? '');
+            const isPermission = current === '2' && (cell.title || '').startsWith('Permission');
+            if (current !== '0' && !isPermission) return;
+            const next = isPermission ? '0' : '2';
+            data[studentId][markIndex] = next;
+            if (mode === 'mark') saveMarksData(data); else saveAttendanceData(data);
+            // Keep Permission changes visible in the matching Updated Mark /
+            // Updated Attendance history as well as in the cell itself.
+            const permissionReason = next === '2' ? 'Permission granted' : 'Permission removed';
+            saveCellChangeLog(studentId, markIndex, mode, current, next, permissionReason);
+            updateMarkCellUI(studentId, markIndex + 1, next,
+                next === '2' ? `Permission Mark ${markIndex + 1}` : `Absent on Mark ${markIndex + 1}`, mode);
+            if ('vibrate' in navigator) navigator.vibrate(60);
         }
 
         function beginManualMarkEntry(cell, updating = false, reason = '') {
@@ -1301,18 +1370,6 @@
         function getCellChangeLog() {
             try { return JSON.parse(localStorage.getItem('churchAttendanceChangeLog') || '{}'); } catch(e) { return {}; }
         }
-        const PERMISSION_STORAGE_KEY = 'churchAttendancePermissions_mezmur';
-        function getPermissionRecords() {
-            try { return JSON.parse(localStorage.getItem(PERMISSION_STORAGE_KEY) || '{}') || {}; } catch(e) { return {}; }
-        }
-        function savePermissionRecords(records) {
-            try { localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(records)); } catch(e) {}
-        }
-        function isPermissionRecord(studentId, markIndex, mode) {
-            const records = getPermissionRecords();
-            return !!records[`${mode}_${studentId}_${markIndex}`];
-        }
-
         function saveCellChangeLog(studentId, markIndex, type, oldValue, newValue, reason) {
             const log = getCellChangeLog();
             const key = `${type}_${studentId}_${markIndex}`;
@@ -1335,10 +1392,10 @@
             modal.dataset.mi = cell.dataset.markIndex;
             modal.dataset.type = type;
             modal.dataset.old = cell.dataset.value || '';
-            modal.dataset.permission = creatingPermission ? '1' : (isPermissionRecord(cell.dataset.studentId, cell.dataset.markIndex, type) ? '2' : '0');
-            const permissionMode = creatingPermission || modal.dataset.permission === '2';
-            modal.querySelector('#update-reason-title').textContent = type === 'attendance' ? (permissionMode ? 'Update Attendance Permission' : 'Update Attendance') : (permissionMode ? 'Update Mark Permission' : 'Update Mark');
-            modal.querySelector('#update-new-value').value = creatingPermission ? '2' : (isPermissionRecord(cell.dataset.studentId, cell.dataset.markIndex, type) ? '0' : (cell.dataset.value || ''));
+            modal.dataset.permission = creatingPermission ? '1' : '0';
+            const isPermission = creatingPermission || (String(cell.dataset.value || '') === '2' && (cell.title || '').startsWith('Permission'));
+            modal.querySelector('#update-reason-title').textContent = type === 'attendance' ? (isPermission ? 'Update Attendance Permission' : 'Update Attendance') : (isPermission ? 'Update Mark Permission' : 'Update Mark');
+            modal.querySelector('#update-new-value').value = creatingPermission ? '2' : (cell.dataset.value || '');
             const valueLabel = modal.querySelector('label[for="update-new-value"]');
             if (valueLabel) valueLabel.textContent = creatingPermission ? 'Permission Value (2)' : (type === 'attendance' ? 'New Attendance Value (0–50)' : 'New Mark Number (0–50)');
             modal.querySelector('#update-reason-text').value = '';
@@ -1359,35 +1416,36 @@
             </div>`;
             document.body.appendChild(modal);
             modal.querySelector('#update-reason-cancel').onclick = () => {
+                // Cancel is a true no-op: discard the pending cell reference and close.
                 modal.classList.remove('active');
-                ['sid','mi','type','old','permission'].forEach(k => delete modal.dataset[k]);
+                delete modal.dataset.sid; delete modal.dataset.mi; delete modal.dataset.type; delete modal.dataset.old; delete modal.dataset.permission;
             };
             modal.querySelector('#update-reason-save').onclick = () => {
                 const reason = modal.querySelector('#update-reason-text').value.trim();
                 const valueInput = modal.querySelector('#update-new-value').value.trim();
                 const creatingPermission = modal.dataset.permission === '1';
-                const wasPermission = modal.dataset.permission === '2';
-                if (creatingPermission && valueInput !== '2') { showToastApp('Permission value must be 2'); return; }
-                if (!/^\d+$/.test(valueInput) || Number(valueInput) < 0 || Number(valueInput) > 50) { showToastApp('Enter a mark number from 0 to 50'); return; }
+                if (creatingPermission && valueInput !== '2') {
+                    showToastApp('Permission value must be 2'); return;
+                }
+                if (!/^\d+$/.test(valueInput) || Number(valueInput) < 0 || Number(valueInput) > 50) {
+                    showToastApp('Enter a mark number from 0 to 50'); return;
+                }
                 if (!reason) { showToastApp('Please enter a reason'); return; }
                 const sid = modal.dataset.sid, mi = Number(modal.dataset.mi), type = modal.dataset.type;
-                if (!sid || !Number.isInteger(mi) || mi < 0 || mi > 25 || !['mark','attendance'].includes(type)) { showToastApp('Could not identify the selected mark'); return; }
+                if (!sid || !Number.isInteger(mi) || mi < 0 || mi > 25 || !['mark', 'attendance'].includes(type)) {
+                    showToastApp('Could not identify the selected mark'); return;
+                }
                 const oldValue = String(modal.dataset.old ?? '');
                 const newValue = String(Number(valueInput));
                 const data = getDataForMode(type);
                 const marks = Array.isArray(data[sid]) ? data[sid].slice() : Array(26).fill('');
                 marks[mi] = newValue; data[sid] = marks;
                 if (type === 'mark') saveMarksData(data); else saveAttendanceData(data);
-                const permissionRecords = getPermissionRecords();
-                const permissionKey = `${type}_${sid}_${mi}`;
-                if (creatingPermission && newValue === '2') permissionRecords[permissionKey] = true;
-                else if (wasPermission) delete permissionRecords[permissionKey];
-                savePermissionRecords(permissionRecords);
                 saveCellChangeLog(sid, mi, type, oldValue, newValue, reason);
                 modal.classList.remove('active');
-                ['sid','mi','type','old','permission'].forEach(k => delete modal.dataset[k]);
+                delete modal.dataset.sid; delete modal.dataset.mi; delete modal.dataset.type; delete modal.dataset.old; delete modal.dataset.permission;
                 renderAttendanceTable(currentClass);
-                showToastApp(creatingPermission ? 'Permission saved' : (wasPermission ? 'Permission updated' : (type === 'mark' ? 'Mark updated' : 'Attendance updated')));
+                showToastApp(type === 'mark' ? 'Mark updated' : 'Attendance updated');
             };
             return modal;
         }
@@ -1549,6 +1607,7 @@
             document.getElementById('inp-emer-name').value = student.emerName || '';
             document.getElementById('inp-emer-phone').value = student.emerPhone || '';
             document.getElementById('inp-class').value = student.className || '';
+            restoreAttendanceGroupSelection(student.attendanceGroup || '');
             base64Image = student.pic || null;
             const previewBox = document.getElementById('img-preview-box');
             if (student.pic) {
@@ -1599,11 +1658,38 @@
             const picker = document.getElementById('class-picker');
             if (picker) picker.classList.add('hidden');
         }
+        const ATTENDANCE_GROUP_CLASS = { 'የወጣቶች': 9, 'ማእከላዊያን': 10, 'ታዳጊ': 11 };
+        function attendanceGroupClassNumber(group) { return Number(ATTENDANCE_GROUP_CLASS[String(group || '').trim()] || 0); }
+        function attendanceBucketForStudent(student) { return attendanceGroupClassNumber(student && student.attendanceGroup) || Number(getCleanClassNumber(student && student.className) || 0); }
+        function attendanceBucketLabel(classNum) { const n = Number(classNum); return n === 9 ? 'የወጣቶች' : n === 10 ? 'ማእከላዊያን' : n === 11 ? 'ታዳጊ' : `Class ${n}`; }
+        function chooseAttendanceGroup(group, e) {
+            if (e) e.stopPropagation();
+            selectedAttendanceGroup = Object.prototype.hasOwnProperty.call(ATTENDANCE_GROUP_CLASS, group) ? group : '';
+            document.querySelectorAll('#attendance-group-picker [data-group]').forEach(btn => {
+                const active = btn.dataset.group === selectedAttendanceGroup;
+                btn.style.background = active ? '#4f46e5' : '#1f2937';
+                btn.style.borderColor = active ? '#a5b4fc' : '#4b5563';
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            if (selectedAttendanceGroup) {
+                const err = document.getElementById('attendance-group-error');
+                if (err) { err.textContent = ''; err.classList.add('hidden'); }
+            }
+        }
+        function restoreAttendanceGroupSelection(group) {
+            selectedAttendanceGroup = group || '';
+            chooseAttendanceGroup(selectedAttendanceGroup);
+            const err = document.getElementById('attendance-group-error');
+            if (err) { err.textContent = ''; err.classList.add('hidden'); }
+        }
         document.addEventListener('click', () => {
             const picker = document.getElementById('class-picker');
             if (picker) picker.classList.add('hidden');
+            const sexPicker = document.getElementById('sex-picker');
+            if (sexPicker) sexPicker.classList.add('hidden');
         });
         function validateRegistrationFields() {
+            const stepOneIds = new Set(['inp-church', 'inp-christ', 'inp-first', 'inp-last']);
             const fields = [
                 ['inp-church','Church Name'], ['inp-christ','Christ Name'],
                 ['inp-first','First Name'], ['inp-last','Last Name'],
@@ -1616,7 +1702,7 @@
                 const el = document.getElementById(id);
                 if (!el) return;
                 if (!String(el.value || '').trim()) {
-                    el.placeholder = id === 'inp-class' ? 'Please choose Class' : `Please enter ${label}`;
+                    el.placeholder = id === 'inp-class' ? 'Please choose Class' : (id === 'inp-sex' ? 'Please choose Sex' : `Please enter ${label}`);
                     el.classList.add('validation-placeholder');
                     el.style.borderColor = '#ef4444';
                     if (!firstMissing) firstMissing = el;
@@ -1626,12 +1712,40 @@
                     el.style.borderColor = '';
                 }
             });
+            const hasGroup = attendanceGroupClassNumber(selectedAttendanceGroup) > 0;
+            const groupErr = document.getElementById('attendance-group-error');
+            if (!hasGroup) {
+                document.querySelectorAll('#attendance-group-picker [data-group]').forEach(btn => {
+                    btn.style.borderColor = '#ef4444';
+                });
+                if (groupErr) {
+                    groupErr.textContent = 'Please select Attendance Group';
+                    groupErr.classList.remove('hidden');
+                }
+            } else if (groupErr) {
+                groupErr.textContent = '';
+                groupErr.classList.add('hidden');
+            }
             if (firstMissing) {
-                if (firstMissing.id === 'inp-class') {
+                if (stepOneIds.has(firstMissing.id)) {
+                    const s1 = document.getElementById('form-step-1');
+                    const s2 = document.getElementById('form-step-2');
+                    if (s1) s1.classList.remove('hidden');
+                    if (s2) s2.classList.add('hidden');
+                } else if (firstMissing.id === 'inp-class') {
                     const picker = document.getElementById('class-picker');
+                    if (picker) picker.classList.remove('hidden');
+                } else if (firstMissing.id === 'inp-sex') {
+                    const picker = document.getElementById('sex-picker');
                     if (picker) picker.classList.remove('hidden');
                 }
                 firstMissing.focus();
+                return false;
+            }
+            if (!hasGroup) {
+                const firstGroupBtn = document.querySelector('#attendance-group-picker [data-group]');
+                if (firstGroupBtn) firstGroupBtn.focus();
+                if (typeof showToastApp === 'function') showToastApp('Please select Attendance Group');
                 return false;
             }
             return true;
@@ -1641,9 +1755,14 @@
         document.addEventListener('input', (event) => { const el = event.target; if (el && el.matches('#inp-church, #inp-christ, #inp-first, #inp-last, #inp-age, #inp-sex, #inp-phone, #inp-emer-name, #inp-emer-phone, #inp-class')) { el.placeholder = ''; el.classList.remove('validation-placeholder'); if (!el.matches('#inp-first, #inp-last')) el.style.borderColor = ''; if (el.matches('#inp-first, #inp-last')) validateStudentName(); } });
 
         function finishRegistration() {
-            // Keep validation errors inline; never let a duplicate record enter the list.
+            // Keep validation errors inline; never let a duplicate or incomplete record enter the list.
             if (!validateRegistrationFields()) return;
+            if (!attendanceGroupClassNumber(selectedAttendanceGroup)) return;
             if (!validateStudentName()) {
+                const s1 = document.getElementById('form-step-1');
+                const s2 = document.getElementById('form-step-2');
+                if (s1) s1.classList.remove('hidden');
+                if (s2) s2.classList.add('hidden');
                 const first = document.getElementById('inp-first');
                 if (first) first.focus();
                 return;
@@ -1662,6 +1781,7 @@
                 emerName: valueOf('inp-emer-name'),
                 emerPhone: valueOf('inp-emer-phone'),
                 className: cClass,
+                attendanceGroup: selectedAttendanceGroup,
                 pic: base64Image
             };
 
@@ -1708,6 +1828,7 @@
                 const finishBtn = document.querySelector('#form-step-2 button[onclick="finishRegistration()"]');
                 if (finishBtn) finishBtn.innerText = 'Finish';
                 clearStudentNameErrors();
+                restoreAttendanceGroupSelection('');
                 const previewBox = document.getElementById('img-preview-box');
                 if (previewBox) { previewBox.classList.add('hidden'); previewBox.classList.remove('flex'); }
                 const preview = document.getElementById('img-preview');
@@ -1729,9 +1850,12 @@
         const cameraModal = document.getElementById('camera-modal');
         const cameraFeed = document.getElementById('camera-feed');
         const cameraCanvas = document.getElementById('camera-canvas');
-        
+
         async function openCam() {
             cameraModal.classList.add('active');
+            const navBar = document.getElementById('bottom-nav-bar');
+            if (navBar) navBar.classList.add('hidden');
+            if (typeof fhSyncBackHistory === 'function') setTimeout(fhSyncBackHistory, 0);
             try {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                     throw { name: 'Unsupported' };
@@ -1754,6 +1878,7 @@
                 else if (e.name === 'Unsupported') msg = 'Camera not supported in this browser';
                 else msg = e.message || msg;
                 cameraModal.classList.remove('active');
+                if (navBar) navBar.classList.remove('hidden');
                 showModal('Camera Error', msg);
                 updateScanBtnUI();
                 return false;
@@ -1763,6 +1888,8 @@
             if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
             cameraModal.classList.remove('active');
             if (camInterval) clearInterval(camInterval);
+            const navBar = document.getElementById('bottom-nav-bar');
+            if (navBar) navBar.classList.remove('hidden');
             updateScanBtnUI();
         }
         // Decode across the complete source image (no QR-only crop). Try the original pixels,
@@ -1828,21 +1955,19 @@
             if (!sess) { notify('No active scan session'); return 1000; }
             const actualClass = Number(getCleanClassNumber(st.className));
             const groupClass = attendanceGroupClassNumber(st.attendanceGroup);
-            const matchesSession = Number(sess.classNum) >= 9 && Number(sess.classNum) <= 11
-                ? groupClass === Number(sess.classNum)
-                : actualClass === Number(sess.classNum);
+            const matchesSession = Number(sess.classNum) >= 9 && Number(sess.classNum) <= 11 ? groupClass === Number(sess.classNum) : actualClass === Number(sess.classNum);
             if (!matchesSession) {
                 notify(`${st.firstName} is not in ${attendanceBucketLabel(sess.classNum)}`);
                 return 1200;
             }
-            const d = getAttendanceData();
+            const d = getAttendanceData(); // QR scanner records Attendance separately from manual Marks
             if (!d[st.id]) d[st.id] = Array(26).fill('');
             const idx = sess.mark - 1;
             if (sess.scanned[st.id] || (d[st.id][idx] || '') !== '') {
                 notify(`Duplicate! ${st.firstName} already marked M${sess.mark}`);
                 return 1000;
             }
-            // Start only after a valid, non-duplicate QR is confirmed.
+            // Start the class timer only after the first valid QR scan is recorded.
             if (!sess.end) {
                 sess.duration = Number(sess.duration) || getClassDuration(sess.classNum);
                 sess.startedAt = Date.now();
@@ -1852,17 +1977,17 @@
                 updateScanBtnUI();
             }
             const duration = Number(sess.duration) || getClassDuration(sess.classNum);
-            const remaining = Math.max(0, (sess.end - Date.now()) / 1000);
+            const rem = Math.max(0, (sess.end - Date.now()) / 1000);
             let score = 1;
-            if (duration === 3600) score = remaining >= 2400 ? 5 : (remaining >= 1200 ? 3 : 1);
-            else score = remaining >= 5400 ? 5 : (remaining >= 3600 ? 3 : 1);
+            if (duration === 3600) score = rem >= 2400 ? 5 : (rem >= 1200 ? 3 : 1);
+            else score = rem >= 5400 ? 5 : (rem >= 3600 ? 3 : 1);
             d[st.id][idx] = String(score);
             saveAttendanceData(d);
             sess.scanned[st.id] = 1;
             persistSession();
             if ('vibrate' in navigator) navigator.vibrate(300);
             updateMarkCellUI(st.id, sess.mark, String(score), null, 'attendance');
-            notify(`Mark ${sess.mark}: Score ${score} — ${st.firstName} ${st.lastName}`);
+            notify(`Mark ${sess.mark}: Score ${score} \u2014 ${st.firstName} ${st.lastName}`);
             return 1500;
         }
 
@@ -1948,8 +2073,8 @@
             ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, ID_CARD_W - 2, ID_CARD_H - 2);
         }
 
-        async function composeIDFace(student, side, qrSvgEl) {
-            const L = ID_LAYOUT, S = ID_S, W = ID_CARD_W, H = ID_CARD_H;
+        async function composeIDFace(student, side, qrSvgEl, layout = ID_LAYOUT) {
+            const L = layout, S = ID_S, W = ID_CARD_W, H = ID_CARD_H;
             const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
             const ctx = cv.getContext('2d');
             roundRectPath(ctx, 0, 0, W, H, 32); ctx.save(); ctx.clip();
@@ -1962,6 +2087,8 @@
             const emergencyFontSize = Math.max(1, parseFloat(L.emergencyText.fontSize) || 11);
             const emergencyLabelFontSize = Math.max(1, parseFloat(L.emergencyText.labelFontSize) || 10);
             const emergencyFontWeight = L.emergencyText.fontWeight || '600';
+            // Read the latest numeric offsets from the selected layout during each PNG render.
+            const px = (obj, key) => { const n = parseFloat(obj && obj[key]); return Number.isFinite(n) ? n : 0; };
             try { await Promise.all([
                 document.fonts.load(`${churchFontWeight} ${churchFontSize * S}px Inter`),
                 document.fonts.load(`${detailsFontWeight} ${detailsFontSize * S}px Inter`),
@@ -1976,33 +2103,40 @@
                 ctx.font = `${churchFontWeight} ${churchFontSize * S}px Inter, sans-serif`;
                 ctx.letterSpacing = '1.5px';
                 ctx.fillStyle = L.churchName.color;
-                let y = PAD + parseInt(L.churchName.marginTop) * S;
+                let y = PAD + px(L.churchName, 'marginTop') * S;
                 const lhC = churchFontSize * S * 1.2;
                 const LPHeader = getLogoPos('front', L);
                 const logoHeaderS = LPHeader.size * S;
                 const headerLogoW = ID_LOGO_IMG ? logoHeaderS + 10 * S : 0;
+                const churchLeft = PAD + px(L.churchName, 'marginLeft') * S;
+                const churchRight = PAD + px(L.churchName, 'marginRight') * S;
                 if (ID_LOGO_IMG) {
                     const ir = Math.min(logoHeaderS / ID_LOGO_IMG.naturalWidth, logoHeaderS / ID_LOGO_IMG.naturalHeight);
-                    ctx.drawImage(ID_LOGO_IMG, PAD + LPHeader.dx * S, y + LPHeader.dy * S, ID_LOGO_IMG.naturalWidth * ir, ID_LOGO_IMG.naturalHeight * ir);
+                    ctx.drawImage(ID_LOGO_IMG, churchLeft + LPHeader.dx * S, y + LPHeader.dy * S, ID_LOGO_IMG.naturalWidth * ir, ID_LOGO_IMG.naturalHeight * ir);
                 }
-                const titleX = PAD + headerLogoW;
-                const titleW = W - PAD * 2 - headerLogoW;
+                const titleX = churchLeft + headerLogoW;
+                const titleW = Math.max(20, W - PAD - churchRight - titleX);
                 wrapTextLines(ctx, ID_CHURCH_TITLE, titleW).forEach(ln => { ctx.fillText(ln, titleX, y); y += lhC; });
                 ctx.letterSpacing = '0px';
-                const headerBottom = y + parseInt(L.churchName.marginBottom) * S;
+                const headerBottom = y + px(L.churchName, 'marginBottom') * S;
 
                 // LEFT: all fields (Full Name, Age, Phone, Sex, Class) —
                 // RIGHT: circular photo with a dotted yellow ring (yellow line dot circle).
                 const rows = [
-                    ['Full Name :', `${student.firstName || ''} ${student.lastName || ''}`.trim(), L.detailsText],
+                    ['Full Name :', `${student.firstName || ''} ${student.lastName || ''}`.trim() || 'N/A', L.detailsText],
                     ['Age :', student.age || 'N/A', L.detailsText],
                     ['Phone :', student.phone || 'N/A', L.detailsText],
                     ['Sex :', student.sex || 'N/A', L.detailsText],
-                    ['Class :', student.className || 'N/A', L.classNameText]
+                    ['Class :', student.className || 'N/A', L.detailsText]
                 ];
-                ctx.font = `${detailsFontWeight} ${detailsFontSize * S}px Inter, sans-serif`;
-                const rowLh = detailsFontSize * S * 1.5, rowGap = 4 * S;
-                const detailsH = rows.length * rowLh + (rows.length - 1) * rowGap;
+                const rowGap = 4 * S;
+                const rowMetrics = rows.map(r => {
+                    const style = r[2] || L.detailsText;
+                    const fs = Math.max(1, parseFloat(style.fontSize) || detailsFontSize);
+                    const isDetailsBlock = style === L.detailsText;
+                    return { style, fs, top: isDetailsBlock ? 0 : px(style, 'marginTop') * S, bottom: isDetailsBlock ? 0 : px(style, 'marginBottom') * S, height: fs * S * 1.5 };
+                });
+                const detailsH = rowMetrics.reduce((sum, m) => sum + m.top + m.height + m.bottom, 0) + (rows.length - 1) * rowGap;
                 // 3.png mini logo above Full Name (top of the left details column)
                 const LPF = getLogoPos('front', L);
                 const logoBoxS = LPF.size * S;
@@ -2017,7 +2151,8 @@
                 const blockY = zoneTop + Math.max((zoneBottom - zoneTop - blockH) / 2, 0) - 65 * S;
 
                 const picImg = await loadImgSafe(student.pic);
-                const wrapX = W - PAD - wrapS, wrapY = blockY + (blockH - wrapS) / 2;
+                const wrapX = W - PAD - wrapS - px(L.profilePic, 'marginRight') * S + px(L.profilePic, 'marginLeft') * S;
+                const wrapY = blockY + (blockH - wrapS) / 2 + px(L.profilePic, 'marginTop') * S - px(L.profilePic, 'marginBottom') * S;
                 const picX = wrapX + ringGap + ringW, picY = wrapY + ringGap + ringW;
                 const pcx = picX + photoS / 2, pcy = picY + photoS / 2;
                 ctx.save(); ctx.beginPath(); ctx.arc(pcx, pcy, photoS / 2, 0, Math.PI * 2); ctx.clip();
@@ -2036,33 +2171,40 @@
                 if (ringStyle !== 'solid') { ctx.setLineDash([0.1, ringW * 3]); ctx.lineCap = 'round'; }
                 ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
 
-                const detX = PAD + (parseFloat(L.detailsText.marginLeft) || 0) * S, labW = parseInt(L.detailsText.labelWidth) * S;
-                const valX = detX + labW, valMaxW = wrapX - 24 - valX;
-                const colTop = blockY + (blockH - colH) / 2;
+                const detX = PAD + px(L.detailsText, 'marginLeft') * S;
+                const detRight = px(L.detailsText, 'marginRight') * S;
+                const labW = (parseFloat(L.detailsText.labelWidth) || 80) * S;
+                const valX = detX + labW, valMaxW = Math.max(10, wrapX - 24 - detRight - valX);
+                const colTop = blockY + (blockH - colH) / 2 + px(L.detailsText, 'marginTop') * S - px(L.detailsText, 'marginBottom') * S;
                 let ry = colTop + logoH;
-                rows.forEach(r => {
-                    const style = r[2] || L.detailsText;
-                    const fs = Math.max(1, parseFloat(style.fontSize) || detailsFontSize);
+                rows.forEach((r, i) => {
+                    const m = rowMetrics[i], style = m.style, fs = m.fs;
                     const fw = style.fontWeight || detailsFontWeight;
+                    const rowX = detX + (style === L.detailsText ? 0 : px(style, 'marginLeft') * S);
+                    const rowRight = style === L.detailsText ? detRight : px(style, 'marginRight') * S;
+                    const rowValueX = rowX + labW;
+                    const rowValueMaxW = Math.max(10, wrapX - 24 - rowRight - rowValueX);
+                    ry += m.top;
                     ctx.textAlign = 'left'; ctx.font = `${fw} ${fs * S}px Inter, sans-serif`;
-                    ctx.fillStyle = style.labelColor || L.detailsText.labelColor; ctx.fillText(r[0], detX, ry);
-                    ctx.fillStyle = style.color || L.detailsText.color; ctx.fillText(truncateToWidth(ctx, r[1], valMaxW), valX, ry);
-                    ry += fs * S * 1.5 + rowGap;
+                    ctx.fillStyle = style.labelColor || L.detailsText.labelColor; ctx.fillText(r[0], rowX, ry);
+                    ctx.fillStyle = style.color || L.detailsText.color; ctx.fillText(truncateToWidth(ctx, r[1], rowValueMaxW), rowValueX, ry);
+                    ry += m.height + m.bottom + rowGap;
                 });
             } else {
                 const PADB = 24 * S;
                 const qrW = Math.max(1, parseFloat(L.qrCode.width) || 180) * S;
                 const qrH = Math.max(1, parseFloat(L.qrCode.height) || 180) * S;
-                const qrX = W - PADB - qrW - (parseFloat(L.qrCode.marginRight) || 0) * S;
+                const qrX = W - PADB - qrW - px(L.qrCode, 'marginRight') * S + px(L.qrCode, 'marginLeft') * S;
                 const qrSize = qrW;
-                const emX = PADB, emMaxW = qrX - emX - 32;
+                const emX = PADB + px(L.emergencyText, 'marginLeft') * S;
+                const emMaxW = Math.max(10, qrX - emX - 32 - px(L.emergencyText, 'marginRight') * S);
                 const groups = [
                     ['Emergency Name :', student.emerName || 'N/A'],
                     ['Phone :', student.emerPhone || 'N/A']
                 ];
                 const labH = emergencyLabelFontSize * S * 1.2, valH = emergencyFontSize * S * 1.5, grpGap = 12 * S;
                 const blockH = groups.length * (labH + 4 + valH) + (groups.length - 1) * grpGap;
-                let gy = (H - blockH) / 2;
+                let gy = (H - blockH) / 2 + px(L.emergencyText, 'marginTop') * S - px(L.emergencyText, 'marginBottom') * S;
                 groups.forEach(g => {
                     ctx.textAlign = 'left'; ctx.font = `${emergencyFontWeight} ${emergencyLabelFontSize * S}px Inter, sans-serif`;
                     ctx.letterSpacing = '1px';
@@ -2076,7 +2218,7 @@
                     gy += valH + grpGap;
                 });
                 const qrImg = await svgToImg(qrSvgEl);
-                const qy = (H - qrH) / 2 + (parseFloat(L.qrCode.marginTop) || 0) * S;
+                const qy = (H - qrH) / 2 + px(L.qrCode, 'marginTop') * S - px(L.qrCode, 'marginBottom') * S;
                 if (qrImg) { ctx.imageSmoothingEnabled = true; ctx.drawImage(qrImg, qrX, qy, qrW, qrH); }
                 // The QR SVG already contains 3.png with transparent background and a cleared center gap.
                 if (!ID_LOGO_IMG) {
@@ -2123,6 +2265,7 @@
                 qr.append(holder);
                 await new Promise(resolve => setTimeout(resolve, 250));
                 const svg = holder.querySelector('svg');
+                if (svg) applyQrLogoOffset(svg, LP);
                 return svg ? svg.cloneNode(true) : null;
             } finally { holder.remove(); }
         }
@@ -2130,17 +2273,19 @@
         async function downloadIDCards() {
             const student = students.find(s => s.id === currentStudentId);
             if (!student) return;
+            // Freeze the latest PNG settings for this download so both sides use the same values.
+            const downloadLayout = JSON.parse(JSON.stringify(ID_LAYOUT));
             const btn = document.getElementById('download-id-btn');
             btn.disabled = true;
             try {
                 btn.innerText = 'Generating Front...';
-                const front = await composeIDFace(student, 'front', null);
+                const front = await composeIDFace(student, 'front', null, downloadLayout);
                 triggerPngDownload(front, `Student_ID_Front_${student.id}.png`);
                 await new Promise(r => setTimeout(r, 700));
                 btn.innerText = 'Generating Back...';
                 // Download QR is generated from the independent download ID_LAYOUT.
-                const qrSvg = await buildQrSvgForLayout(student, ID_LAYOUT);
-                const back = await composeIDFace(student, 'back', qrSvg);
+                const qrSvg = await buildQrSvgForLayout(student, downloadLayout);
+                const back = await composeIDFace(student, 'back', qrSvg, downloadLayout);
                 triggerPngDownload(back, `Student_ID_Back_${student.id}.png`);
             } catch (err) {
                 console.error("Download Error:", err);
@@ -2248,9 +2393,34 @@
         //        FRIDAY-STYLE SCAN SESSION, COUNTDOWN & SCORING
         // ============================================================
         const DEFAULT_CLASS_DURATION_SEC = 3600;
-        const CLASS_DURATION_STORAGE_KEY = 'churchAttClassDurations_mezmur';
-        const SESSION_STORAGE_KEY = 'churchAttSessions_mezmur';
-        let classScanDurations = (() => { try { return JSON.parse(localStorage.getItem(CLASS_DURATION_STORAGE_KEY) || '{}') || {}; } catch(e) { return {}; } })();
+        let classScanDurations = (() => { try { return JSON.parse(localStorage.getItem('churchAttClassDurations') || '{}') || {}; } catch(e) { return {}; } })();
+        function getClassDuration(classNum) { return Number(classScanDurations[String(classNum)]) === 7200 ? 7200 : 3600; }
+        function toggleAttendanceTimePopup(event) {
+            if (event) event.stopPropagation();
+            if (currentClass == null) { showToastApp('Select a class first'); return; }
+            const popup = document.getElementById('att-time-popup');
+            const title = document.getElementById('att-time-popup-title');
+            if (title) title.textContent = `${attendanceBucketLabel(currentClass)} · ${getClassDuration(currentClass) / 3600} hour`;
+            if (popup) popup.classList.toggle('hidden');
+        }
+        function setAttendanceClassDuration(seconds) {
+            if (currentClass == null) return;
+            const duration = Number(seconds) === 7200 ? 7200 : 3600;
+            classScanDurations[String(currentClass)] = duration;
+            try { localStorage.setItem('churchAttClassDurations', JSON.stringify(classScanDurations)); } catch(e) {}
+            const active = scanSessions[currentClass];
+            if (active) {
+                if (active.timer) clearInterval(active.timer);
+                active.duration = duration;
+                active.startedAt = Date.now();
+                active.end = active.startedAt + duration * 1000;
+                startCountdownUI(active);
+                persistSession();
+            }
+            const popup = document.getElementById('att-time-popup');
+            if (popup) popup.classList.add('hidden');
+            showToastApp(`${attendanceBucketLabel(currentClass)} timer set to ${duration / 3600} hour${duration === 7200 ? 's' : ''}`);
+        }
         const MARK_COLORS = { '5': '#00ff9d', '3': '#2196F3', '2': '#FFEB3B', '1': '#34d399', '0': '#ff4d4d' };
         let currentClass = null;
         // Per-class scan sessions: every class scans INDEPENDENTLY at the same time.
@@ -2265,39 +2435,6 @@
         const camCountdown = document.getElementById('cam-countdown');
         const camCountdownNum = document.getElementById('cam-countdown-num');
 
-        function getClassDuration(classNum) {
-            return Number(classScanDurations[String(classNum)]) === 7200 ? 7200 : DEFAULT_CLASS_DURATION_SEC;
-        }
-        function toggleAttendanceTimePopup(event) {
-            if (event) event.stopPropagation();
-            if (currentClass == null) { showToastApp('Select a class first'); return; }
-            const popup = document.getElementById('att-time-popup');
-            const title = document.getElementById('att-time-popup-title');
-            const duration = getClassDuration(currentClass);
-            if (title) title.textContent = `${attendanceBucketLabel(currentClass)} · ${duration / 3600} hour${duration === 7200 ? 's' : ''}`;
-            if (popup) popup.classList.toggle('hidden');
-        }
-        function setAttendanceClassDuration(seconds) {
-            if (currentClass == null) return;
-            const duration = Number(seconds) === 7200 ? 7200 : 3600;
-            classScanDurations[String(currentClass)] = duration;
-            try { localStorage.setItem(CLASS_DURATION_STORAGE_KEY, JSON.stringify(classScanDurations)); } catch(e) {}
-            const active = scanSessions[currentClass];
-            if (active) {
-                active.duration = duration;
-                if (active.end) {
-                    if (active.timer) clearInterval(active.timer);
-                    active.startedAt = Date.now();
-                    active.end = active.startedAt + duration * 1000;
-                    startCountdownUI(active);
-                }
-                persistSession();
-            }
-            const popup = document.getElementById('att-time-popup');
-            if (popup) popup.classList.add('hidden');
-            showToastApp(`${attendanceBucketLabel(currentClass)} timer set to ${duration / 3600} hour${duration === 7200 ? 's' : ''}`);
-        }
-
         function showToastApp(msg) {
             const t = document.getElementById('app-toast');
             if (!t) return;
@@ -2307,24 +2444,12 @@
         function notify(msg) {
             if (cameraModal.classList.contains('active')) showCamToast(msg); else showToastApp(msg);
         }
-        const ATTENDANCE_GROUP_CLASS = { 'የወጣቶች': 9, 'ማእከላዊያን': 10, 'ታዳጊ': 11 };
-        function attendanceGroupClassNumber(group) {
-            const g = String(group || '').trim();
-            if (g === 'ማእከላዋያን' || g === 'ማዕከላዊያን') return 10;
-            return Number(ATTENDANCE_GROUP_CLASS[g] || 0);
-        }
-        function attendanceBucketForStudent(student) {
-            return attendanceGroupClassNumber(student && student.attendanceGroup) || Number(getCleanClassNumber(student && student.className) || 0);
-        }
-        function attendanceBucketLabel(classNum) {
-            const n = Number(classNum);
-            return n === 9 ? 'የወጣቶች' : n === 10 ? 'ማእከላዊያን' : n === 11 ? 'ታዳጊ' : `Class ${n}`;
-        }
         function classStudentsOf(n) {
             const wanted = Number(getCleanClassNumber(n));
             if (!Number.isInteger(wanted) || wanted < 1) return [];
             if (wanted >= 9 && wanted <= 11) {
-                return students.filter(s => attendanceGroupClassNumber(s.attendanceGroup) === wanted || Number(getCleanClassNumber(s.className)) === wanted);
+                const groupName = Object.keys(ATTENDANCE_GROUP_CLASS).find(name => ATTENDANCE_GROUP_CLASS[name] === wanted);
+                return students.filter(s => String(s.attendanceGroup || '') === groupName);
             }
             return students.filter(s => Number(getCleanClassNumber(s.className)) === wanted);
         }
@@ -2364,12 +2489,12 @@
                 out[cn] = { classNum: s.classNum, mark: s.mark, end: s.end, startedAt: s.startedAt || null, duration: s.duration || getClassDuration(s.classNum), scanned: Object.keys(s.scanned) };
             });
             try {
-                if (Object.keys(out).length) localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(out));
-                else localStorage.removeItem(SESSION_STORAGE_KEY);
+                if (Object.keys(out).length) localStorage.setItem('churchAttSessions', JSON.stringify(out));
+                else localStorage.removeItem('churchAttSessions');
             } catch (e) {}
-            try { localStorage.removeItem(SESSION_STORAGE_KEY + '_legacy'); } catch (e) {}
+            try { localStorage.removeItem('churchAttSession'); } catch (e) {} // old single-session key
         }
-        function loadSavedSession() { try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null') || {}; } catch (e) { return {}; } }
+        function loadSavedSession() { try { return JSON.parse(localStorage.getItem('churchAttSessions') || 'null') || {}; } catch (e) { return {}; } }
 
         // ---- Countdown UI ----
         function tickCountdown(s) {
@@ -2415,6 +2540,7 @@
             if (!classStudentsOf(classNum).length) { showToastApp('No students in this class'); return false; }
             const mark = nextIncompleteMarkOfClass(classNum);
             if (mark > 26) { showToastApp('All 26 marks are filled for this class'); return false; }
+            // Create a pending session. The timer begins after the first successful QR scan.
             const duration = getClassDuration(classNum);
             scanSessions[classNum] = { classNum, mark, duration, startedAt: null, end: null, scanned: {}, timer: null };
             persistSession();
@@ -2471,18 +2597,19 @@
             Object.keys(saved).forEach(cn => {
                 const st = saved[cn];
                 const resumeMark = nextIncompleteMarkOfClass(st.classNum);
-                if (resumeMark > 26) return;
+                if (resumeMark > 26) { return; }
                 st.mark = resumeMark;
                 const duration = Number(st.duration) === 7200 ? 7200 : getClassDuration(st.classNum);
+                // No end time means the session is waiting for its first valid scan.
                 if (st.end === null || st.end === undefined) {
-                    const session = { classNum: st.classNum, mark: st.mark, duration, startedAt: null, end: null, scanned: {}, timer: null };
-                    (st.scanned || []).forEach(id => session.scanned[id] = 1);
-                    scanSessions[cn] = session;
+                    const s = { classNum: st.classNum, mark: st.mark, duration, startedAt: null, end: null, scanned: {}, timer: null };
+                    (st.scanned || []).forEach(id => s.scanned[id] = 1);
+                    scanSessions[cn] = s;
                 } else if (st.end > Date.now()) {
-                    const session = { classNum: st.classNum, mark: st.mark, duration, startedAt: st.startedAt || (st.end - duration * 1000), end: st.end, scanned: {}, timer: null };
-                    (st.scanned || []).forEach(id => session.scanned[id] = 1);
-                    scanSessions[cn] = session;
-                    startCountdownUI(session);
+                    const s = { classNum: st.classNum, mark: st.mark, duration, startedAt: st.startedAt || (st.end - duration * 1000), end: st.end, scanned: {}, timer: null };
+                    (st.scanned || []).forEach(id => s.scanned[id] = 1);
+                    scanSessions[cn] = s;
+                    startCountdownUI(s);
                 } else {
                     markAbsentForClass(st.classNum, st.mark);
                 }
@@ -2527,18 +2654,8 @@
         // ---- Permission: double-click toggles a cell 0 -> 2 -> 0 ----
         function bindGlobalHandlers() {
             const tbody = document.getElementById('attendance-table-body');
-            if (tbody) tbody.addEventListener('dblclick', e => {
-                const td = e.target.closest('td'); if (!td) return;
-                const ci = td.cellIndex;
-                if (ci >= 3 && ci <= 28 && (td.dataset.value === '0' || (td.dataset.value === '2' && (td.title || '').startsWith('Permission')))) {
-                    const row = td.closest('tr'); const sid = row.dataset.sid; const mark = ci - 2;
-                    const mode = getActiveAttendanceMode();
-                    const d = getDataForMode(mode); if (!d[sid]) return;
-                    if (td.dataset.value === '0') { d[sid][mark - 1] = '2'; if (mode === 'mark') saveMarksData(d); else saveAttendanceData(d); updateMarkCellUI(sid, mark, '2', `Permission Mark ${mark}`); }
-                    else { d[sid][mark - 1] = '0'; if (mode === 'mark') saveMarksData(d); else saveAttendanceData(d); updateMarkCellUI(sid, mark, '0', `Absent on Mark ${mark}`); }
-                    if ('vibrate' in navigator) navigator.vibrate(60);
-                }
-            });
+            // Permission double-click is handled by the delegated table handler for both modes.
+
             // Double-tap / double-click the time count -> finish time & save marks (missing students marked 0)
             const cd = document.getElementById('att-countdown');
             if (cd) {
@@ -2589,17 +2706,17 @@
         //        live-rendered via onValue, and queued offline.
         // ============================================================
         const firebaseConfig = {
-            apiKey: "AIzaSyD04fHNxP6e4WHIPszeYjDKgvXQuH5LSyI",
-            authDomain: "fre-haymanot-mezmur.firebaseapp.com",
-            databaseURL: "https://fre-haymanot-mezmur-default-rtdb.firebaseio.com",
-            projectId: "fre-haymanot-mezmur",
-            storageBucket: "fre-haymanot-mezmur.firebasestorage.app",
-            messagingSenderId: "221261482893",
-            appId: "1:221261482893:web:68b4424089ac07df524bc4",
-            measurementId: "G-C8GM2XFWEX"
+            apiKey: "AIzaSyCMRTFoqIbgPGROK37ZPgiV_aYr7vqmIxU",
+            authDomain: "fre-haymanot.firebaseapp.com",
+            databaseURL: "https://fre-haymanot-default-rtdb.firebaseio.com",
+            projectId: "fre-haymanot",
+            storageBucket: "fre-haymanot.firebasestorage.app",
+            messagingSenderId: "955601767630",
+            appId: "1:955601767630:web:005b7f0d8a9f0dde7a549f",
+            measurementId: "G-BBB77HK26W"
         };
 
-        const FH_ALLOWED_UID = "yGgRutDsoZPq6f1rhHP49qBvzTv2";
+        const FH_ALLOWED_UID = "7HKFe2E6JGgIaBcoJlqP76fG2Rx2";
         const FH_LOGIN_EMAIL = "FreHaymanot@gmail.com";
         let fb = null, fbReady = false, unsubscribeHistory = null, unsubscribeStudents = null, unsubscribeAtt = null, unsubscribeMarks = null, applyingRemote = false;
 
@@ -2608,14 +2725,14 @@
         //   SELECTIVE LAZY DOWNLOAD & OFFLINE PASSWORD AUTH
         // ============================================================
         const FH_APP_CFG = {
-            appKey: "mezmur",
-            appName: "Free Haymanot Mezmur",
-            allowedUid: "yGgRutDsoZPq6f1rhHP49qBvzTv2",
+            appKey: "fre",
+            appName: "Fre Haymanot",
+            allowedUid: "7HKFe2E6JGgIaBcoJlqP76fG2Rx2",
             loginEmail: "FreHaymanot@gmail.com",
-            fbRoot: "freeHaymanotMezmur/",
-            lsPrefix: "fh_mezmur_",
+            fbRoot: "",
+            lsPrefix: "",
             homeView: "home-root",
-            isFre: false
+            isFre: true
         };
 
         const FH_OFFLINE_AUTH_KEY = 'fh_offline_auth_v1_' + FH_APP_CFG.appKey;
@@ -2987,6 +3104,10 @@
                 fhSessionPassword = null;
                 fhSetSessionActive(false);
                 fbReady = false;
+                if (typeof fhRosterMirrorTimer !== 'undefined' && fhRosterMirrorTimer) {
+                    clearTimeout(fhRosterMirrorTimer);
+                    fhRosterMirrorTimer = null;
+                }
                 unsubscribeAllCloudListeners();
                 try { if (typeof closeCam === 'function') closeCam(); } catch (e) {}
                 const confirmBox = document.getElementById('settings-clear-confirm-box');
@@ -3007,6 +3128,13 @@
                 showToastApp('Logged out');
                 if (fbInitialized && fb && fb.auth) {
                     try { await fb.signOut(fb.auth); } catch (e) {}
+                }
+                if (typeof fhRosterMirrorDbs !== 'undefined' && fhRosterMirrorDbs && fb && fb.signOut) {
+                    for (const api of fhRosterMirrorDbs.values()) {
+                        if (api && api.auth) {
+                            try { await fb.signOut(api.auth); } catch (e) {}
+                        }
+                    }
                 }
             } catch (err) {
                 console.warn('Logout warning:', err);
@@ -3089,6 +3217,10 @@
             if (btn) { btn.disabled = true; btn.textContent = 'Clearing...'; }
             try {
                 try { unsubscribeAllCloudListeners(); } catch (e) {}
+                if (typeof fhRosterMirrorTimer !== 'undefined' && fhRosterMirrorTimer) {
+                    clearTimeout(fhRosterMirrorTimer);
+                    fhRosterMirrorTimer = null;
+                }
 
                 // 1. Clear browser CacheStorage & Service Worker registrations safely (never fail on WebView SecurityError)
                 try {
@@ -3281,7 +3413,7 @@
                         fhLoadedClasses.add(key);
                     }
                 } else {
-                    // Mezmur & Education: roster mirror has no heavy pics; query by className (1..8) or attendanceGroup (9..11)
+                    // Mezmur & Education: roster mirror has no heavy pics; query by className when 1..8
                     let matched = [];
                     if (wanted >= 1 && wanted <= 8 && fb.query && fb.orderByChild && fb.equalTo) {
                         for (const candidate of ['Class ' + wanted, String(wanted)]) {
@@ -3297,33 +3429,13 @@
                                 console.warn('Indexed className query fallback:', qe);
                             }
                         }
-                    } else if (wanted >= 9 && wanted <= 11 && fb.query && fb.orderByChild && fb.equalTo) {
-                        const groupCandidates = wanted === 9 ? ['የወጣቶች'] : wanted === 10 ? ['ማእከላዊያን', 'ማእከላዋያን', 'ማዕከላዊያን'] : ['ታዳጊ'];
-                        for (const grp of groupCandidates) {
-                            try {
-                                const q = fb.query(fb.studentsRef, fb.orderByChild('attendanceGroup'), fb.equalTo(grp));
-                                const qSnap = await fb.get(q);
-                                if (qSnap && qSnap.exists()) {
-                                    const val = qSnap.val();
-                                    const found = (Array.isArray(val) ? val : Object.values(val || {})).filter(Boolean);
-                                    if (found.length) matched = matched.concat(found);
-                                }
-                            } catch (qe) {
-                                console.warn('Indexed attendanceGroup query fallback:', qe);
-                            }
-                        }
                     }
                     if (!matched.length) {
                         const allSnap = await fb.get(fb.studentsRef);
                         if (allSnap && allSnap.exists()) {
                             const allList = (Array.isArray(allSnap.val()) ? allSnap.val() : Object.values(allSnap.val() || {}))
                                 .filter(s => s && !SAMPLE_STUDENT_IDS.includes(String(s.id)));
-                            matched = allList.filter(s => {
-                                if (wanted >= 9 && wanted <= 11) {
-                                    return attendanceGroupClassNumber(s.attendanceGroup) === wanted || Number(getCleanClassNumber(s.className)) === wanted;
-                                }
-                                return Number(getCleanClassNumber(s.className)) === wanted;
-                            });
+                            matched = allList.filter(s => Number(getCleanClassNumber(s.className)) === wanted);
                         }
                     }
                     fhMergeStudentsIntoMemory(matched, true);
@@ -3561,16 +3673,29 @@
                 showView('class-root');
                 return true;
             }
+            if (id === 'view-class-root') {
+                showView('home-root');
+                return true;
+            }
             if (id === 'view-attendance-list') {
-                const actions = document.getElementById('attendance-mode-actions');
-                const picker = document.getElementById('attendance-class-picker');
-                if (actions) actions.classList.add('hidden');
-                if (picker) picker.classList.remove('hidden');
-                showView('attendance-root');
+                if (fhAttendanceFromPicker) {
+                    const actions = document.getElementById('attendance-mode-actions');
+                    const picker = document.getElementById('attendance-class-picker');
+                    if (actions) actions.classList.add('hidden');
+                    if (picker) picker.classList.remove('hidden');
+                    showView('attendance-root');
+                } else {
+                    if (typeof backToAttendanceModes === 'function') backToAttendanceModes();
+                    showView('attendance-root');
+                }
                 return true;
             }
             if (id === 'view-attendance-root') {
-                backToAttendanceModes();
+                const picker = document.getElementById('attendance-class-picker');
+                if (picker && !picker.classList.contains('hidden')) {
+                    backToAttendanceModes();
+                    return true;
+                }
                 showView('home-root');
                 return true;
             }
@@ -3584,7 +3709,7 @@
                     cancelEditStudent();
                     return true;
                 }
-                switchNavTab('class');
+                showView('home-root');
                 return true;
             }
             return false;
@@ -3622,6 +3747,9 @@
                 if (typeof subscribeCloudData === 'function') subscribeCloudData();
                 if (FH_APP_CFG.isFre && Array.isArray(students) && students.length && localStorage.getItem('fh_student_index_seeded_v2') !== '1') {
                     fhSeedFreStudentIndexAndDetails(students).catch(() => {});
+                }
+                if (FH_APP_CFG.isFre && typeof queueRosterMirrorSync === 'function') {
+                    queueRosterMirrorSync();
                 }
             }
         }
@@ -3691,7 +3819,7 @@
         // ---- IndexedDB backup database (keeps data when APK opens offline) ----
         // Every save goes to localStorage AND the IndexedDB database, so if the WebView
         // clears localStorage the data is restored from the database backup on next open.
-        const IDB_NAME = 'freeHaymanotMezmurAttendanceBackup', IDB_STORE = 'kv';
+        const IDB_NAME = 'freHaymanotBackup', IDB_STORE = 'kv';
         let _idbDb = null;
         function idbOpen() {
             return new Promise((resolve, reject) => {
@@ -3759,7 +3887,7 @@
                 if (restored) {
                     refreshVisibleViews();
                     autoOpenFirstStudentID();
-                    if (!isLazyMode()) setTimeout(() => { pushStudentsToFirebase(); pushAttendanceToFirebase(); pushMarksToFirebase(); }, 3000); // re-seed cloud once Firebase is ready
+                    if (!isLazyMode()) setTimeout(() => { pushStudentsToFirebase(); pushAttendanceToFirebase(); pushMarksToFirebase(); queueRosterMirrorSync(); }, 3000); // restore this app's cloud and roster-only mirrors
                 }
             } catch (e) { console.warn('Restore from database backup failed:', e); }
         }
@@ -3776,6 +3904,116 @@
             localStorage.removeItem(key);
             if (typeof idbSet === 'function') idbSet(key, null);
         }
+
+        // Roster-only mirrors: send essential student identity fields to the
+        // Mezmur and Education attendance apps. Attendance, marks and history
+        // are NEVER copied from this app to either project.
+        const FH_ROSTER_FIELDS = ['id', 'firstName', 'lastName', 'className', 'sex', 'attendanceGroup', 'startMark'];
+        function getClass1to8Roster() {
+            return (Array.isArray(students) ? students : [])
+                .filter(s => s && s.id && !SAMPLE_STUDENT_IDS.includes(String(s.id)))
+                .map(s => Object.fromEntries(FH_ROSTER_FIELDS
+                    .filter(key => s[key] !== undefined && s[key] !== null)
+                    .map(key => [key, s[key]])));
+        }
+
+        const FH_EDUCATION_CONFIG = {
+            apiKey: "AIzaSyD1lHyDr5V5hfF2g26r_UCtA-eBW1wSYcY",
+            authDomain: "fre-haymanot-education.firebaseapp.com",
+            databaseURL: "https://fre-haymanot-education-default-rtdb.firebaseio.com",
+            projectId: "fre-haymanot-education",
+            storageBucket: "fre-haymanot-education.firebasestorage.app",
+            messagingSenderId: "272438198378",
+            appId: "1:272438198378:web:fd4ccef4059fa01b378a13",
+            measurementId: "G-3NPCKQM20Z"
+        };
+        const FH_MEZMUR_CONFIG = {
+            apiKey: "AIzaSyD04fHNxP6e4WHIPszeYjDKgvXQuH5LSyI",
+            authDomain: "fre-haymanot-mezmur.firebaseapp.com",
+            databaseURL: "https://fre-haymanot-mezmur-default-rtdb.firebaseio.com",
+            projectId: "fre-haymanot-mezmur",
+            storageBucket: "fre-haymanot-mezmur.firebasestorage.app",
+            messagingSenderId: "221261482893",
+            appId: "1:221261482893:web:68b4424089ac07df524bc4",
+            measurementId: "G-C8GM2XFWEX"
+        };
+        const fhRosterMirrors = [
+            { name: 'FreHaymanotEducationRosterMirror', config: FH_EDUCATION_CONFIG, path: 'freHaymanotEducation/students' },
+            { name: 'FreHaymanotMezmurRosterMirror', config: FH_MEZMUR_CONFIG, path: 'freeHaymanotMezmur/students' }
+        ];
+        const fhRosterMirrorDbs = new Map();
+        let fhRosterMirrorTimer = null;
+
+        async function initRosterMirror(target) {
+            if (fhRosterMirrorDbs.has(target.name)) return fhRosterMirrorDbs.get(target.name);
+            try {
+                const [fa, fdb, fAuth] = await Promise.all([
+                    import("https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js"),
+                    import("https://www.gstatic.com/firebasejs/13.2.0/firebase-database.js"),
+                    import("https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js")
+                ]);
+                const app = fa.initializeApp(target.config, target.name);
+                const db = fdb.getDatabase(app);
+                const auth = fAuth.getAuth(app);
+                const api = { ref: fdb.ref, set: fdb.set, get: fdb.get, db, auth, signInWithEmailAndPassword: fAuth.signInWithEmailAndPassword };
+                fhRosterMirrorDbs.set(target.name, api);
+                return api;
+            } catch (e) {
+                console.warn(target.name + ' is not ready:', e);
+                return null;
+            }
+        }
+        async function authenticateRosterMirrors(password) {
+            if (!password || !navigator.onLine) return;
+            await Promise.all(fhRosterMirrors.map(async target => {
+                const api = await initRosterMirror(target);
+                if (!api || !api.auth) return;
+                try {
+                    if (!api.auth.currentUser) {
+                        await api.signInWithEmailAndPassword(api.auth, FH_APP_CFG.loginEmail, password);
+                    }
+                } catch (e) { /* ignore if mirror project password differs */ }
+            }));
+        }
+
+        async function pushRosterToAttendanceApps() {
+            if (!navigator.onLine || !fbReady) return;
+            const localRoster = getClass1to8Roster();
+            if (!localRoster.length) return;
+            await Promise.all(fhRosterMirrors.map(async target => {
+                const api = await initRosterMirror(target);
+                if (!api) return;
+                if (api.auth && typeof api.auth.authStateReady === 'function') {
+                    try { await api.auth.authStateReady(); } catch (e) {}
+                }
+                if (api.auth && !api.auth.currentUser && fhSessionPassword) {
+                    try { await api.signInWithEmailAndPassword(api.auth, FH_APP_CFG.loginEmail, fhSessionPassword); } catch (e) {}
+                }
+                if (api.auth && !api.auth.currentUser) return;
+                try {
+                    let payload = localRoster;
+                    if (isLazyMode()) {
+                        const existingSnap = await api.get(api.ref(api.db, target.path));
+                        const existingList = existingSnap && existingSnap.exists()
+                            ? (Array.isArray(existingSnap.val()) ? existingSnap.val() : Object.values(existingSnap.val() || {}))
+                            : [];
+                        const byId = new Map(existingList.filter(Boolean).map(x => [String(x.id), x]));
+                        localRoster.forEach(r => byId.set(String(r.id), r));
+                        payload = Array.from(byId.values());
+                    }
+                    await api.set(api.ref(api.db, target.path), payload);
+                } catch (e) {
+                    console.warn(target.name + ': roster sync skipped:', e?.message || e);
+                }
+            }));
+        }
+        function queueRosterMirrorSync() {
+            clearTimeout(fhRosterMirrorTimer);
+            fhRosterMirrorTimer = setTimeout(pushRosterToAttendanceApps, 800);
+        }
+        window.addEventListener('online', queueRosterMirrorSync);
+        setTimeout(queueRosterMirrorSync, 2500);
+
         function persistStudents() {
             const snapshot = JSON.stringify(students);
             try { localStorage.setItem('churchStudents', snapshot); }
@@ -3789,32 +4027,34 @@
                 try { markCloudPending('pending_students_sync'); } catch (e) { console.warn('Sync queue save failed:', e); }
             }
             try { pushStudentsToFirebase(); } catch (e) { console.warn('Cloud sync start failed:', e); }
+            try { queueRosterMirrorSync(); } catch (e) { console.warn('Roster mirror queue failed:', e); }
         }
-        async function pushStudentsToFirebase() {
+        async function pushStudentsToFirebase(onlyStudent = null) {
             if (!fbReady || !navigator.onLine || applyingRemote) return;
-            if (isLazyMode()) {
-                if (!students.length) return;
-                setSyncBadge('syncing');
-                try {
-                    const cloudSnap = await fb.get(fb.studentsRef);
-                    const cloudArr = cloudSnap && cloudSnap.exists()
-                        ? (Array.isArray(cloudSnap.val()) ? cloudSnap.val() : Object.values(cloudSnap.val() || {}))
-                        : [];
-                    const byId = new Map(cloudArr.filter(Boolean).map(x => [String(x.id), x]));
-                    students.forEach(s => { if (s && s.id) byId.set(String(s.id), s); });
-                    await fb.set(fb.studentsRef, Array.from(byId.values()));
-                    clearCloudPending('pending_students_sync');
-                    setSyncBadge('on');
-                } catch (e) {
-                    markCloudPending('pending_students_sync');
-                    setSyncBadge('off');
-                }
-                return;
-            }
-            const snapshot = JSON.stringify(students);
             setSyncBadge('syncing');
             try {
+                if (isLazyMode()) {
+                    const targets = onlyStudent ? [onlyStudent] : students.filter(s => s && !s._summaryOnly);
+                    await fhSeedFreStudentIndexAndDetails(targets);
+                    if (targets.length) {
+                        const cloudSnap = await fb.get(fb.studentsRef);
+                        const cloudArr = cloudSnap && cloudSnap.exists()
+                            ? (Array.isArray(cloudSnap.val()) ? cloudSnap.val() : Object.values(cloudSnap.val() || {}))
+                            : [];
+                        const byId = new Map(cloudArr.filter(Boolean).map(x => [String(x.id), x]));
+                        targets.forEach(t => {
+                            const clean = Object.assign({}, t); delete clean._summaryOnly;
+                            byId.set(String(clean.id), clean);
+                        });
+                        await fb.set(fb.studentsRef, Array.from(byId.values()));
+                    }
+                    clearCloudPending('pending_students_sync');
+                    setSyncBadge('on');
+                    return;
+                }
+                const snapshot = JSON.stringify(students);
                 await fb.set(fb.studentsRef, JSON.parse(snapshot));
+                fhSeedFreStudentIndexAndDetails(students).catch(() => {});
                 if (JSON.stringify(students) === snapshot) clearCloudPending('pending_students_sync');
                 setSyncBadge('on');
             } catch (e) {
@@ -3881,8 +4121,8 @@
             if (!fbReady || isLazyMode()) return;
             if (unsubscribeStudents) { try { unsubscribeStudents(); } catch (e) {} }
             unsubscribeStudents = fb.onValue(fb.studentsRef, (snap) => {
-                if (localStorage.getItem('pending_students_sync') === '1') {
-                    // Local offline adds/edits/deletes win until safely uploaded.
+                if (localStorage.getItem('pending_students_sync') === '1' && Array.isArray(students) && students.length > 0) {
+                    // Upload genuine local edits; never let an empty new device overwrite the cloud roster.
                     pushStudentsToFirebase();
                     return;
                 }
@@ -3899,8 +4139,10 @@
                         students = cloud;
                         localStorage.setItem('churchStudents', JSON.stringify(students));
                         idbSet('churchStudents', students);
+                        clearCloudPending('pending_students_sync');
                         applyingRemote = false;
                         refreshVisibleViews();
+                        queueRosterMirrorSync();
                     }
                 } else if (students.length) {
                     pushStudentsToFirebase(); // empty cloud -> seed it with local data
@@ -4045,7 +4287,7 @@
             if (!currentClass) return;
             if (!classStudentsOf(currentClass).length) { showToastApp('No students in this class'); return; }
             if (!classHasMarks(currentClass)) { showToastApp('No attendance data to archive'); return; }
-            showConfirm('Move to History', `Move ${attendanceBucketLabel(currentClass)} marks to History? The attendance table will be reset.`, () => {
+            showConfirm('Move to History', `Move Class ${currentClass} marks to History? The attendance table will be reset.`, () => {
                 archiveTitleInput.value = '';
                 archiveModal.classList.add('active');
                 archiveTitleInput.focus();
@@ -4119,7 +4361,7 @@
             if (!hist.length) { container.innerHTML = '<div style="text-align:center;color:#9ca3af;margin-top:50px;grid-column:1/-1">No history found.</div>'; return; }
             hist.forEach(item => {
                 const card = document.createElement('div'); card.className = 'history-item';
-                card.innerHTML = `<div class="history-item-title">${item.title}</div><div class="history-item-meta">${attendanceBucketLabel(item.classNum)} \u00b7 ${new Date(item.date).toLocaleString()}</div><div class="history-item-count">${item.count} Students</div><div class="history-item-actions"><button class="history-action-btn h-view"><i class="fa-solid fa-eye"></i> View</button><button class="history-action-btn h-download"><i class="fa-solid fa-download"></i></button><button class="history-action-btn h-delete"><i class="fa-solid fa-trash"></i></button></div>`;
+                card.innerHTML = `<div class="history-item-title">${item.title}</div><div class="history-item-meta">Class ${item.classNum} \u00b7 ${new Date(item.date).toLocaleString()}</div><div class="history-item-count">${item.count} Students</div><div class="history-item-actions"><button class="history-action-btn h-view"><i class="fa-solid fa-eye"></i> View</button><button class="history-action-btn h-download"><i class="fa-solid fa-download"></i></button><button class="history-action-btn h-delete"><i class="fa-solid fa-trash"></i></button></div>`;
                 card.querySelector('.h-view').onclick = () => viewHistoryItem(item);
                 card.querySelector('.h-download').onclick = () => openExportModal('history', item);
                 card.querySelector('.h-delete').onclick = () => showConfirm('Delete History', `Delete "${item.title}"? This cannot be undone.`, () => { deleteHistoryItem(item); });
@@ -4129,8 +4371,8 @@
         document.getElementById('history-close-btn').onclick = () => historyModalEl.classList.remove('active');
         document.getElementById('history-view-close-btn').onclick = () => historyViewModalEl.classList.remove('active');
         document.getElementById('clear-all-history-btn').onclick = () => showConfirm(
-            'Clear ' + attendanceBucketLabel(currentClass) + ' ' + (getActiveAttendanceMode() === 'mark' ? 'Mark' : 'Attendance') + ' History',
-            'Delete only this ' + attendanceBucketLabel(currentClass) + ' ' + (getActiveAttendanceMode() === 'mark' ? 'Mark' : 'Attendance') + ' archive? Other classes and the other view will not be affected.',
+            'Clear Class ' + currentClass + ' ' + (getActiveAttendanceMode() === 'mark' ? 'Mark' : 'Attendance') + ' History',
+            'Delete only this Class ' + currentClass + ' ' + (getActiveAttendanceMode() === 'mark' ? 'Mark' : 'Attendance') + ' archive? Other classes and the other view will not be affected.',
             async () => {
                 const activeArchiveMode = getActiveAttendanceMode() === 'mark' ? 'mark' : 'attendance';
                 const belongsToThisView = item =>
@@ -4150,12 +4392,12 @@
                     }
                 }
                 renderHistoryList();
-                showToastApp(attendanceBucketLabel(currentClass) + ' ' + (activeArchiveMode === 'mark' ? 'Mark' : 'Attendance') + ' history cleared');
+                showToastApp('Class ' + currentClass + ' ' + (activeArchiveMode === 'mark' ? 'Mark' : 'Attendance') + ' history cleared');
             }
         );
 
         function viewHistoryItem(item) { setTimeout(fhSyncBackHistory, 0);
-            document.getElementById('h-view-title').textContent = `${item.title} (${attendanceBucketLabel(item.classNum)})`;
+            document.getElementById('h-view-title').textContent = `${item.title} (Class ${item.classNum})`;
             const sorted = [...item.data].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
             let h = '<table class="att-table" style="background:#080808"><thead><tr><th>#</th><th>Full Name</th><th>Gender</th>';
             for (let i = 1; i <= 26; i++) h += `<th>M${i}</th>`;
@@ -4350,6 +4592,7 @@
             } catch (e) {}
             migrateLegacyLocalData();
             initFirebaseSync();
+            if (!isLazyMode()) setTimeout(() => { if (typeof queueRosterMirrorSync === 'function') queueRosterMirrorSync(); }, 2500);
         });
         initApp();
     </script>

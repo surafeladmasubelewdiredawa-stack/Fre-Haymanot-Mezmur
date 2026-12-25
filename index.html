@@ -7,7 +7,7 @@
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Free Haymanot Mezmur — Attendance Table</title>
-    <link rel="manifest" href="./manifest-mezmur.webmanifest">
+    <link rel="manifest" href="./manifest.webmanifest">
     <meta name="theme-color" content="#080c14">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +20,10 @@
     <style>html.fh-installed #settings-install-card { display: none !important; }</style>
     <script>
       window.__fhDeferredInstallPrompt = null;
-      window.__fhInstalledKey = 'fh_pwa_installed_v1';
+      window.__fhInstallPromptWaiters = [];
+      window.__fhInstalledKey =
+        'fh_pwa_installed_v1:' +
+        (location.pathname || '/').replace(/\/index\.html$/i, '/').toLowerCase();
       window.__fhDisplayModes = [
         '(display-mode: standalone)',
         '(display-mode: fullscreen)',
@@ -72,6 +75,10 @@
         }
         window.__fhSyncInstalledClass();
         if (typeof window.__fhUpdateInstallUI === 'function') window.__fhUpdateInstallUI();
+        while (window.__fhInstallPromptWaiters.length) {
+          var fn = window.__fhInstallPromptWaiters.shift();
+          try { fn(e); } catch (err) {}
+        }
       });
       window.addEventListener('appinstalled', function () {
         window.__fhDeferredInstallPrompt = null;
@@ -4995,14 +5002,72 @@
       }
       window.__fhUpdateInstallUI = updateInstallUI;
 
+      function waitForInstallPrompt(timeoutMs) {
+        if (window.__fhDeferredInstallPrompt) {
+          return Promise.resolve(window.__fhDeferredInstallPrompt);
+        }
+        return new Promise((resolve) => {
+          let done = false;
+          const finish = (ev) => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            resolve(ev || null);
+          };
+          const timer = setTimeout(() => finish(window.__fhDeferredInstallPrompt), timeoutMs);
+          if (!Array.isArray(window.__fhInstallPromptWaiters)) {
+            window.__fhInstallPromptWaiters = [];
+          }
+          window.__fhInstallPromptWaiters.push(finish);
+        });
+      }
+
+      async function diagnoseInstallFallback() {
+        if (window.self !== window.top) {
+          return 'Open directly in Chrome (not preview) to install';
+        }
+        if (isIOS()) {
+          return 'Safari Share → Add to Home Screen';
+        }
+        try {
+          const manifestLink = document.querySelector('link[rel="manifest"]');
+          if (!manifestLink || !manifestLink.href) {
+            return 'Missing manifest link — upload updated index.html';
+          }
+          const res = await fetch(manifestLink.href, { cache: 'no-store' });
+          if (!res.ok) {
+            return 'Upload manifest.webmanifest (missing on server)';
+          }
+          await res.json();
+        } catch (e) {
+          return 'manifest.webmanifest is invalid or missing';
+        }
+        if ('serviceWorker' in navigator) {
+          try {
+            const reg = await navigator.serviceWorker.getRegistration('./');
+            if (!reg) {
+              return 'Upload sw.js and reload to install';
+            }
+          } catch (e) {}
+        }
+        return 'Use Chrome menu (⋮) → Install app';
+      }
+
       window.fhTriggerInstall = async () => {
-        const promptEvent = window.__fhDeferredInstallPrompt;
+        if (isInstalled()) {
+          updateInstallUI();
+          return;
+        }
+        let promptEvent = window.__fhDeferredInstallPrompt;
+        if (!promptEvent && !isIOS() && window.self === window.top) {
+          promptEvent = await waitForInstallPrompt(1500);
+        }
         if (promptEvent) {
           try {
             promptEvent.prompt();
             const choice = await promptEvent.userChoice;
             if (choice && choice.outcome === 'accepted') {
-              try { localStorage.setItem(window.__fhInstalledKey || 'fh_pwa_installed_v1', '1'); } catch (e) {}
+              try { localStorage.setItem(window.__fhInstalledKey, '1'); } catch (e) {}
             }
           } finally {
             window.__fhDeferredInstallPrompt = null;
@@ -5010,14 +5075,7 @@
           }
           return;
         }
-        let msg;
-        if (window.self !== window.top) {
-          msg = 'Open directly in Chrome (not preview) to install';
-        } else if (isIOS()) {
-          msg = 'Safari Share → Add to Home Screen';
-        } else {
-          msg = 'Use Chrome menu (⋮) → Install app';
-        }
+        const msg = await diagnoseInstallFallback();
         if (typeof showToastApp === 'function') {
           showToastApp(msg);
         }

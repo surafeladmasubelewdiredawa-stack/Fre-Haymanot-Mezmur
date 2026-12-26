@@ -4106,7 +4106,7 @@
                 } else {
                     // Mezmur & Education follow Fre authoritatively: fetch the lightweight
                     // roster mirror and reconcile adds, edits, group/class moves, and deletes.
-                    if (localStorage.getItem('pending_students_sync') === '1') return false;
+                    try { clearCloudPending('pending_students_sync'); } catch (e) {}
                     const beforeJson = JSON.stringify(students);
                     const allSnap = await fb.get(fb.studentsRef);
                     if (allSnap && allSnap.exists()) {
@@ -4538,8 +4538,9 @@
             if (typeof migrateLocalHistoryToCloud === 'function') migrateLocalHistoryToCloud();
             if (typeof syncPendingHistoryToFirebase === 'function') await syncPendingHistoryToFirebase();
             if (typeof syncPendingHistoryDeletions === 'function') await syncPendingHistoryDeletions();
-            // Always flush queued offline updates even in lazy mode.
-            if (localStorage.getItem('pending_students_sync') === '1' && Array.isArray(students) && students.length > 0) await pushStudentsToFirebase();
+            // Always flush queued offline updates even in lazy mode. Mezmur follows Fre's roster authoritatively.
+            if (FH_APP_CFG.isFre && localStorage.getItem('pending_students_sync') === '1' && Array.isArray(students) && students.length > 0) await pushStudentsToFirebase();
+            else if (!FH_APP_CFG.isFre) { try { clearCloudPending('pending_students_sync'); } catch (e) {} }
             if (localStorage.getItem('pending_attendance_sync') === '1') await pushAttendanceToFirebase();
             if (localStorage.getItem('pending_marks_sync') === '1') await pushMarksToFirebase();
             if (!isLazyMode()) {
@@ -4748,6 +4749,10 @@
             try { pushStudentsToFirebase(); } catch (e) { console.warn('Cloud sync start failed:', e); }
         }
         async function pushStudentsToFirebase() {
+            if (!FH_APP_CFG.isFre) {
+                try { clearCloudPending('pending_students_sync'); } catch (e) {}
+                return;
+            }
             if (!fbReady || !navigator.onLine || applyingRemote) return;
             if (isLazyMode()) {
                 if (!students.length) return;
@@ -4853,13 +4858,15 @@
             if (unsubscribeStudents) { try { unsubscribeStudents(); } catch (e) {} }
             unsubscribeStudents = fb.onValue(fb.studentsRef, (snap) => {
                 if (localStorage.getItem('pending_students_sync') === '1') {
-                    // Local offline adds/edits/deletes win until safely uploaded.
-                    pushStudentsToFirebase();
-                    return;
+                    if (FH_APP_CFG.isFre) {
+                        pushStudentsToFirebase();
+                        return;
+                    }
+                    try { clearCloudPending('pending_students_sync'); } catch (e) {}
                 }
                 if (snap.exists()) {
                     let cloud = Array.isArray(snap.val()) ? snap.val() : Object.values(snap.val());
-                    const filtered = cloud.filter(s => !SAMPLE_STUDENT_IDS.includes(String(s.id)));
+                    const filtered = cloud.filter(s => s && !SAMPLE_STUDENT_IDS.includes(String(s.id)));
                     if (filtered.length !== cloud.length) { // cloud contained sample entries -> remove them in cloud too
                         applyingRemote = true;
                         fb.set(fb.studentsRef, JSON.parse(JSON.stringify(filtered))).finally(() => { applyingRemote = false; });
@@ -4873,8 +4880,15 @@
                         applyingRemote = false;
                         refreshVisibleViews();
                     }
-                } else if (students.length) {
+                } else if (FH_APP_CFG.isFre && students.length) {
                     pushStudentsToFirebase(); // empty cloud -> seed it with local data
+                } else if (!FH_APP_CFG.isFre && students.length) {
+                    applyingRemote = true;
+                    students = [];
+                    localStorage.setItem('churchStudents', '[]');
+                    idbSet('churchStudents', []);
+                    applyingRemote = false;
+                    refreshVisibleViews();
                 }
             }, (err) => { console.error('Firebase students error:', err); });
             if (unsubscribeAtt) { try { unsubscribeAtt(); } catch (e) {} }

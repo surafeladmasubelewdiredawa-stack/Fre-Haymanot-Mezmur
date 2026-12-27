@@ -560,7 +560,11 @@
                 <button type="button" onclick="closeSettingsPage(true)" class="apk-back-btn" aria-label="Back">
                     <i class="fa-solid fa-arrow-left text-sm"></i>
                 </button>
-                <h2 class="apk-appbar-title">Settings</h2>
+                <h2 class="apk-appbar-title flex-1 min-w-0">Settings</h2>
+                <div id="settings-sync-mini-popup" class="hidden shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/35 text-indigo-200 text-[11px] font-semibold tracking-tight" role="status" aria-live="polite">
+                    <i class="fa-solid fa-arrows-rotate fa-spin text-[10px] text-indigo-300"></i>
+                    <span>Syncing...</span>
+                </div>
             </div>
             <div class="space-y-3.5 max-w-md mx-auto">
                 <div class="apk-surface p-3">
@@ -3638,6 +3642,10 @@
             if (typeof window.__fhUpdateInstallUI === 'function') window.__fhUpdateInstallUI();
             showView('settings');
             if (typeof switchNavTabVisualOnly === 'function') switchNavTabVisualOnly('settings');
+            if (typeof fhUpdateSettingsSyncMiniPopup === 'function') fhUpdateSettingsSyncMiniPopup();
+            if (navigator.onLine && typeof fhHasPendingCloudSync === 'function' && fhHasPendingCloudSync() && typeof fhFlushPendingSyncQueue === 'function') {
+                fhFlushPendingSyncQueue(false);
+            }
         }
 
         function closeSettingsPage(forceHome = true) {
@@ -4553,8 +4561,22 @@
         }
 
 
-        // Golden sync badge removed — data updates sync silently, no indicator shown.
-        function setSyncBadge(state) { /* no-op: sync runs without any visual badge */ }
+        let _fhSyncingNow = false;
+        function fhUpdateSettingsSyncMiniPopup() {
+            const el = document.getElementById('settings-sync-mini-popup');
+            if (!el) return;
+            const hasPending = typeof fhHasPendingCloudSync === 'function' && fhHasPendingCloudSync();
+            const show = Boolean(navigator.onLine && (hasPending || _fhSyncingNow));
+            el.classList.toggle('hidden', !show);
+        }
+        function setSyncBadge(state) {
+            if (state === 'syncing') {
+                _fhSyncingNow = Boolean(navigator.onLine && typeof fhHasPendingCloudSync === 'function' && fhHasPendingCloudSync());
+            } else {
+                _fhSyncingNow = false;
+            }
+            fhUpdateSettingsSyncMiniPopup();
+        }
 
         function queueHistoryForSync(entry) {
             let p = JSON.parse(localStorage.getItem('att_pending_history') || '[]');
@@ -4703,10 +4725,12 @@
         function markCloudPending(key) {
             localStorage.setItem(key, '1');
             if (typeof idbSet === 'function') idbSet(key, '1');
+            if (typeof fhUpdateSettingsSyncMiniPopup === 'function') fhUpdateSettingsSyncMiniPopup();
         }
         function clearCloudPending(key) {
             localStorage.removeItem(key);
             if (typeof idbSet === 'function') idbSet(key, null);
+            if (typeof fhUpdateSettingsSyncMiniPopup === 'function') fhUpdateSettingsSyncMiniPopup();
         }
         function getPendingStudentIds(queueKey) {
             try {
@@ -4721,6 +4745,7 @@
             const arr = Array.from(merged);
             try { localStorage.setItem(queueKey, JSON.stringify(arr)); } catch (e) {}
             if (typeof idbSet === 'function') idbSet(queueKey, arr);
+            if (typeof fhUpdateSettingsSyncMiniPopup === 'function') fhUpdateSettingsSyncMiniPopup();
         }
         function removePendingStudentIds(queueKey, syncedIds) {
             const done = new Set((Array.isArray(syncedIds) ? syncedIds : []).map(String));
@@ -4732,6 +4757,7 @@
                 try { localStorage.removeItem(queueKey); } catch (e) {}
                 if (typeof idbSet === 'function') idbSet(queueKey, null);
             }
+            if (typeof fhUpdateSettingsSyncMiniPopup === 'function') fhUpdateSettingsSyncMiniPopup();
             return remaining.length;
         }
         function persistStudents() {
@@ -5003,9 +5029,10 @@
         let _fhFlushInFlight = false;
         function fhHasPendingCloudSync() {
             try {
-                if (localStorage.getItem('pending_students_sync') === '1') return true;
+                if (FH_APP_CFG.isFre && localStorage.getItem('pending_students_sync') === '1') return true;
                 if (localStorage.getItem('pending_attendance_sync') === '1') return true;
                 if (localStorage.getItem('pending_marks_sync') === '1') return true;
+                if (localStorage.getItem('att_pending_hist_clear') === '1') return true;
                 const ph = JSON.parse(localStorage.getItem('att_pending_history') || '[]');
                 if (Array.isArray(ph) && ph.length > 0) return true;
                 const pd = JSON.parse(localStorage.getItem('att_pending_hist_del') || '[]');
@@ -5015,8 +5042,16 @@
         }
         async function fhFlushPendingSyncQueue(forceFullSync = false) {
             if (_fhFlushInFlight || !navigator.onLine) return;
-            if (!forceFullSync && !fhHasPendingCloudSync()) return;
+            const hasPending = fhHasPendingCloudSync();
+            if (!forceFullSync && !hasPending) {
+                fhUpdateSettingsSyncMiniPopup();
+                return;
+            }
             _fhFlushInFlight = true;
+            if (hasPending) {
+                _fhSyncingNow = true;
+                fhUpdateSettingsSyncMiniPopup();
+            }
             try {
                 if (!fbInitialized) await loadFirebase();
                 if (fbInitialized && fb) {
@@ -5039,14 +5074,24 @@
                 }
             } finally {
                 _fhFlushInFlight = false;
+                _fhSyncingNow = false;
+                fhUpdateSettingsSyncMiniPopup();
             }
         }
-        window.addEventListener('online', () => { fhFlushPendingSyncQueue(true); });
+        window.addEventListener('online', () => {
+            fhUpdateSettingsSyncMiniPopup();
+            fhFlushPendingSyncQueue(true);
+        });
+        window.addEventListener('offline', () => {
+            _fhSyncingNow = false;
+            fhUpdateSettingsSyncMiniPopup();
+        });
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden && navigator.onLine) fhFlushPendingSyncQueue(false);
         });
         setInterval(() => {
             if (navigator.onLine && fhHasPendingCloudSync()) fhFlushPendingSyncQueue(false);
+            else fhUpdateSettingsSyncMiniPopup();
         }, 20000);
 
         // ---- Archive (Move to History) ----

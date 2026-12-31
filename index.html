@@ -105,6 +105,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -625,6 +626,7 @@
     <div id="camera-modal">
         <video id="camera-feed" autoplay playsinline muted></video>
         <canvas id="camera-canvas" style="display:none"></canvas>
+        <div id="cam-countdown" aria-live="polite"><span id="cam-countdown-num"></span></div>
         <button type="button" class="cam-close-btn" onclick="closeCam()" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
         <div style="position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:40px;z-index:10;">
             <button type="button" class="cam-action-btn" onclick="document.getElementById('qr-hidden-input').click()" title="Upload QR Image" aria-label="Attach QR Image"><i class="fa-solid fa-paperclip"></i></button>
@@ -1541,6 +1543,9 @@
         }
         function savePermissionRecords(records) {
             try { localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(records)); } catch(e) {}
+            try { if (typeof idbSet === 'function') idbSet(PERMISSION_STORAGE_KEY, records); } catch (e) {}
+            try { if (typeof markCloudPending === 'function') markCloudPending('pending_permissions_sync'); } catch (e) {}
+            try { if (typeof pushPermissionsToFirebase === 'function') pushPermissionsToFirebase(); } catch (e) {}
         }
         function isPermissionRecord(studentId, markIndex, mode) {
             const records = getPermissionRecords();
@@ -1558,6 +1563,9 @@
                 markIndex, oldValue, newValue, reason, date: new Date().toISOString()
             });
             localStorage.setItem('churchAttendanceChangeLog', JSON.stringify(log));
+            try { if (typeof idbSet === 'function') idbSet('churchAttendanceChangeLog', log); } catch (e) {}
+            try { if (typeof markCloudPending === 'function') markCloudPending('pending_changelog_sync'); } catch (e) {}
+            try { if (typeof pushChangeLogToFirebase === 'function') pushChangeLogToFirebase(); } catch (e) {}
         }
         function hasCellUpdate(studentId, markIndex, type) {
             const log = getCellChangeLog();
@@ -1635,7 +1643,7 @@
             };
             return modal;
         }
-        function openUpdatedRecords(type) { setTimeout(fhSyncBackHistory, 0);
+        function openUpdatedRecords(type, skipRemoteRefresh = false) { setTimeout(fhSyncBackHistory, 0);
             const activeClassNum = Number(getActiveAttendanceClass() || currentClass || 0);
             const activeClassStudentIds = new Set(classStudentsOf(activeClassNum).map(st => String(st.id)));
             const log = getCellChangeLog();
@@ -1693,7 +1701,15 @@
                     detail.querySelector('#updated-records-back').onclick = () => { detail.classList.add('hidden'); list.classList.remove('hidden'); };
                 };
             });
+            modal.dataset.recordType = type;
             modal.classList.add('active');
+            if (!skipRemoteRefresh && fbReady && navigator.onLine && typeof pullChangeLogFromFirebase === 'function') {
+                pullChangeLogFromFirebase().then(changed => {
+                    if (changed && modal.classList.contains('active') && modal.dataset.recordType === type) {
+                        openUpdatedRecords(type, true);
+                    }
+                }).catch(() => {});
+            }
         }
         function escapeHTML(value) {
             return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -1997,7 +2013,10 @@
                     catch (e2) { throw e2; }
                 }
                 videoStream = stream; cameraFeed.srcObject = stream;
+                camLibWarned = false; camLock = false; camBusyFile = false; camScanning = false;
                 await cameraFeed.play(); scanCam(); updateScanBtnUI();
+                const activeSess = currentClass != null ? scanSessions[currentClass] : null;
+                if (activeSess && activeSess.end) tickCountdown(activeSess);
                 return true;
             } catch (e) {
                 let msg = 'Camera error';
@@ -2016,68 +2035,281 @@
         function closeCam() {
             if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
             cameraModal.classList.remove('active');
-            if (camInterval) clearInterval(camInterval);
+            if (camInterval) { clearInterval(camInterval); camInterval = null; }
+            camScanning = false; camBusyFile = false; camLock = false;
             if (typeof updateAttendanceTableFab === 'function') updateAttendanceTableFab();
             updateScanBtnUI();
         }
-        // Decode across the complete source image (no QR-only crop). Try the original pixels,
-        // alternate inversion handling, and a contrast-enhanced full-frame pass for printed IDs.
-        function decodeQrFromCanvas(sourceCanvas) {
-            const w = sourceCanvas.width, h = sourceCanvas.height;
-            if (!w || !h) return null;
+        let camScanning = false, camBusyFile = false, camLibWarned = false, _fhBarcodeDetector = null;
+        function getBarcodeDetector() {
+            if (_fhBarcodeDetector !== null) return _fhBarcodeDetector || null;
+            try {
+                if (typeof window.BarcodeDetector === 'function') {
+                    _fhBarcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+                    return _fhBarcodeDetector;
+                }
+            } catch (e) {}
+            _fhBarcodeDetector = false;
+            return null;
+        }
+        function drawScaledCanvas(source, maxSide, cropRect, fillWhite) {
+            const srcW = source.naturalWidth || source.videoWidth || source.width || 0;
+            const srcH = source.naturalHeight || source.videoHeight || source.height || 0;
+            if (!srcW || !srcH) return null;
+            const sx = cropRect ? Math.max(0, Math.floor(cropRect.x * srcW)) : 0;
+            const sy = cropRect ? Math.max(0, Math.floor(cropRect.y * srcH)) : 0;
+            const sw = cropRect ? Math.max(1, Math.min(srcW - sx, Math.floor(cropRect.w * srcW))) : srcW;
+            const sh = cropRect ? Math.max(1, Math.min(srcH - sy, Math.floor(cropRect.h * srcH))) : srcH;
+            const scale = Math.min(1, maxSide / Math.max(sw, sh));
+            const dw = Math.max(1, Math.round(sw * scale));
+            const dh = Math.max(1, Math.round(sh * scale));
             const work = document.createElement('canvas');
-            work.width = w; work.height = h;
+            work.width = dw; work.height = dh;
             const cx = work.getContext('2d', { willReadFrequently: true });
-            cx.drawImage(sourceCanvas, 0, 0, w, h);
-            const attempts = [];
+            if (fillWhite) { cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, dw, dh); }
+            cx.imageSmoothingEnabled = true;
+            cx.imageSmoothingQuality = 'high';
+            cx.drawImage(source, sx, sy, sw, sh, 0, 0, dw, dh);
+            return work;
+        }
+        function tryJsQrOnCanvas(canvas, useThreshold) {
+            if (typeof jsQR !== 'function' || !canvas || !canvas.width || !canvas.height) return null;
+            const w = canvas.width, h = canvas.height;
+            const cx = canvas.getContext('2d', { willReadFrequently: true });
             const original = cx.getImageData(0, 0, w, h);
-            attempts.push(original);
+            if (!useThreshold) {
+                const res = jsQR(original.data, w, h, { inversionAttempts: 'attemptBoth' });
+                return res && res.data ? res : null;
+            }
+            let sum = 0;
+            const count = w * h;
+            for (let i = 0; i < original.data.length; i += 4) {
+                sum += original.data[i] * 0.299 + original.data[i + 1] * 0.587 + original.data[i + 2] * 0.114;
+            }
+            const thr = Math.max(90, Math.min(200, Math.round(sum / Math.max(1, count)) - 10));
             const enhanced = cx.createImageData(w, h);
             for (let i = 0; i < original.data.length; i += 4) {
-                const gray = Math.round(original.data[i] * .299 + original.data[i+1] * .587 + original.data[i+2] * .114);
-                const v = gray < 150 ? 0 : 255;
-                enhanced.data[i] = enhanced.data[i+1] = enhanced.data[i+2] = v;
-                enhanced.data[i+3] = original.data[i+3];
+                const gray = original.data[i] * 0.299 + original.data[i + 1] * 0.587 + original.data[i + 2] * 0.114;
+                const v = gray < thr ? 0 : 255;
+                enhanced.data[i] = enhanced.data[i + 1] = enhanced.data[i + 2] = v;
+                enhanced.data[i + 3] = 255;
             }
-            attempts.push(enhanced);
-            for (const data of attempts) {
-                const result = jsQR(data.data, w, h, { inversionAttempts: 'attemptBoth' });
-                if (result && result.data) return result;
-            }
+            const res = jsQR(enhanced.data, w, h, { inversionAttempts: 'attemptBoth' });
+            return res && res.data ? res : null;
+        }
+        let _fhZxingReader = null, _fhZxingHints = null;
+        function hasAnyQrDecoder() {
+            return Boolean(getBarcodeDetector() || typeof jsQR === 'function' || (window.ZXing && typeof window.ZXing.QRCodeReader === 'function'));
+        }
+        function getZxingReader() {
+            if (_fhZxingReader) return { reader: _fhZxingReader, hints: _fhZxingHints };
+            try {
+                if (window.ZXing && typeof window.ZXing.QRCodeReader === 'function' &&
+                    typeof window.ZXing.HTMLCanvasElementLuminanceSource === 'function' &&
+                    typeof window.ZXing.HybridBinarizer === 'function' &&
+                    typeof window.ZXing.BinaryBitmap === 'function') {
+                    _fhZxingReader = new window.ZXing.QRCodeReader();
+                    _fhZxingHints = new Map();
+                    if (window.ZXing.DecodeHintType) {
+                        if (window.ZXing.DecodeHintType.TRY_HARDER !== undefined) {
+                            _fhZxingHints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+                        }
+                        if (window.ZXing.DecodeHintType.POSSIBLE_FORMATS !== undefined && window.ZXing.BarcodeFormat) {
+                            _fhZxingHints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [window.ZXing.BarcodeFormat.QR_CODE]);
+                        }
+                    }
+                    return { reader: _fhZxingReader, hints: _fhZxingHints };
+                }
+            } catch (e) {}
             return null;
+        }
+        function tryZxingOnCanvas(canvas, useGlobalHist, invertColors) {
+            const z = getZxingReader();
+            if (!z || !canvas || !canvas.width || !canvas.height) return null;
+            try {
+                let lum = new window.ZXing.HTMLCanvasElementLuminanceSource(canvas);
+                if (invertColors && typeof lum.invert === 'function') lum = lum.invert();
+                const Binarizer = (useGlobalHist && typeof window.ZXing.GlobalHistogramBinarizer === 'function')
+                    ? window.ZXing.GlobalHistogramBinarizer
+                    : window.ZXing.HybridBinarizer;
+                const bitmap = new window.ZXing.BinaryBitmap(new Binarizer(lum));
+                const res = z.reader.decode(bitmap, z.hints);
+                const txt = res && typeof res.getText === 'function' ? res.getText() : '';
+                if (txt) return { data: String(txt) };
+            } catch (e) {}
+            try { if (typeof z.reader.reset === 'function') z.reader.reset(); } catch (e) {}
+            return null;
+        }
+        function drawRotatedCanvas(source, angleDeg, maxSide) {
+            const srcW = source.naturalWidth || source.videoWidth || source.width || 0;
+            const srcH = source.naturalHeight || source.videoHeight || source.height || 0;
+            if (!srcW || !srcH) return null;
+            const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+            const dw = Math.max(1, Math.round(srcW * scale));
+            const dh = Math.max(1, Math.round(srcH * scale));
+            const swap = angleDeg === 90 || angleDeg === 270;
+            const work = document.createElement('canvas');
+            work.width = swap ? dh : dw;
+            work.height = swap ? dw : dh;
+            const cx = work.getContext('2d', { willReadFrequently: true });
+            cx.fillStyle = '#ffffff';
+            cx.fillRect(0, 0, work.width, work.height);
+            cx.translate(work.width / 2, work.height / 2);
+            cx.rotate((angleDeg * Math.PI) / 180);
+            cx.imageSmoothingEnabled = true;
+            cx.imageSmoothingQuality = 'high';
+            cx.drawImage(source, -dw / 2, -dh / 2, dw, dh);
+            return work;
+        }
+        function decodeQrFromCanvas(sourceCanvas) {
+            if (!sourceCanvas || !sourceCanvas.width || !sourceCanvas.height) return null;
+            const work = drawScaledCanvas(sourceCanvas, 960, null, true);
+            if (!work) return null;
+            const zHit = tryZxingOnCanvas(work, false, false);
+            if (zHit && zHit.data) return zHit;
+            if (typeof jsQR !== 'function') return null;
+            try { return tryJsQrOnCanvas(work, false) || tryJsQrOnCanvas(work, true); }
+            catch (e) { return null; }
+        }
+        async function decodeQrFromSource(source, isStillImage) {
+            if (!source) return null;
+            const detector = getBarcodeDetector();
+            if (detector) {
+                try {
+                    const target = isStillImage ? (drawScaledCanvas(source, 1600, null, true) || source) : source;
+                    const codes = await detector.detect(target);
+                    if (codes && codes.length) {
+                        const hit = codes.find(c => c && c.rawValue);
+                        if (hit) return { data: String(hit.rawValue) };
+                    }
+                } catch (e) {}
+            }
+            if (!isStillImage) {
+                const live = drawScaledCanvas(source, 960, null, true);
+                if (!live) return null;
+                const zHit = tryZxingOnCanvas(live, false, false);
+                if (zHit && zHit.data) return zHit;
+                if (typeof jsQR !== 'function') return null;
+                try { return tryJsQrOnCanvas(live, false) || tryJsQrOnCanvas(live, true); }
+                catch (e) { return null; }
+            }
+            const passes = [
+                { max: 1400, crop: null },
+                { max: 900,  crop: null },
+                { max: 600,  crop: null },
+                { max: 1100, crop: { x: 0.35, y: 0, w: 0.65, h: 1 } },
+                { max: 1100, crop: { x: 0.1, y: 0.15, w: 0.8, h: 0.7 } },
+                { max: 1000, crop: { x: 0.4, y: 0.1, w: 0.6, h: 0.8 } }
+            ];
+            for (const p of passes) {
+                try {
+                    const work = drawScaledCanvas(source, p.max, p.crop, true);
+                    if (!work) continue;
+                    if (detector) {
+                        try {
+                            const codes = await detector.detect(work);
+                            if (codes && codes.length) {
+                                const hit = codes.find(c => c && c.rawValue);
+                                if (hit) return { data: String(hit.rawValue) };
+                            }
+                        } catch (e) {}
+                    }
+                    const z1 = tryZxingOnCanvas(work, false, false);
+                    if (z1 && z1.data) return z1;
+                    const z2 = tryZxingOnCanvas(work, true, false);
+                    if (z2 && z2.data) return z2;
+                    const j1 = tryJsQrOnCanvas(work, false);
+                    if (j1 && j1.data) return j1;
+                    const j2 = tryJsQrOnCanvas(work, true);
+                    if (j2 && j2.data) return j2;
+                } catch (e) {}
+            }
+            for (const angle of [90, 180, 270]) {
+                try {
+                    const rot = drawRotatedCanvas(source, angle, 1200);
+                    if (!rot) continue;
+                    const rz = tryZxingOnCanvas(rot, false, false) || tryZxingOnCanvas(rot, true, false);
+                    if (rz && rz.data) return rz;
+                    const rj = tryJsQrOnCanvas(rot, false);
+                    if (rj && rj.data) return rj;
+                } catch (e) {}
+            }
+            try {
+                const inv = drawScaledCanvas(source, 1100, null, true);
+                if (inv) {
+                    const zi = tryZxingOnCanvas(inv, false, true);
+                    if (zi && zi.data) return zi;
+                }
+            } catch (e) {}
+            return null;
+        }
+        function loadFileViaImgEl(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const imgEl = document.getElementById('process-image') || new Image();
+                imgEl.onload = () => resolve({ source: imgEl, cleanup: () => { try { URL.revokeObjectURL(url); } catch (e) {} } });
+                imgEl.onerror = () => { try { URL.revokeObjectURL(url); } catch (e) {} reject(new Error('Image load failed')); };
+                imgEl.src = url;
+            });
+        }
+        function loadFileForQr(file) {
+            if (typeof createImageBitmap === 'function') {
+                return createImageBitmap(file)
+                    .then(bmp => ({ source: bmp, cleanup: () => { try { bmp.close(); } catch (e) {} } }))
+                    .catch(() => loadFileViaImgEl(file));
+            }
+            return loadFileViaImgEl(file);
         }
 
         function scanCam() {
             if (camInterval) clearInterval(camInterval);
-            const ctx = cameraCanvas.getContext('2d');
-            camInterval = setInterval(() => {
-                if (!cameraModal.classList.contains('active') || !videoStream) { clearInterval(camInterval); return; }
-                if (camLock) return;
-                if (cameraFeed.readyState === cameraFeed.HAVE_ENOUGH_DATA) {
-                    cameraCanvas.height = cameraFeed.videoHeight; cameraCanvas.width = cameraFeed.videoWidth;
-                    ctx.drawImage(cameraFeed, 0, 0, cameraCanvas.width, cameraCanvas.height);
-                    const img = ctx.getImageData(0, 0, cameraCanvas.width, cameraCanvas.height);
-                    const code = decodeQrFromCanvas(cameraCanvas);
-                    if (code) {
-                        camLock = true;
-                        const d = handleQR(code.data);
-                        setTimeout(() => { camLock = false; }, d || 1000);
-                    }
+            camScanning = false;
+            camInterval = setInterval(async () => {
+                if (!cameraModal.classList.contains('active') || !videoStream) { clearInterval(camInterval); camScanning = false; return; }
+                if (camLock || camBusyFile || camScanning) return;
+                if (cameraFeed.readyState !== cameraFeed.HAVE_ENOUGH_DATA || !cameraFeed.videoWidth || !cameraFeed.videoHeight) return;
+                if (!hasAnyQrDecoder()) {
+                    if (!camLibWarned) { camLibWarned = true; showCamToast('QR scanner unavailable offline — reconnect once'); }
+                    return;
                 }
-            }, 400);
+                camScanning = true;
+                try {
+                    const scale = Math.min(1, 960 / Math.max(cameraFeed.videoWidth, cameraFeed.videoHeight));
+                    const w = Math.max(1, Math.round(cameraFeed.videoWidth * scale));
+                    const h = Math.max(1, Math.round(cameraFeed.videoHeight * scale));
+                    cameraCanvas.width = w; cameraCanvas.height = h;
+                    const ctx = cameraCanvas.getContext('2d', { willReadFrequently: true });
+                    ctx.drawImage(cameraFeed, 0, 0, w, h);
+                    const code = await decodeQrFromSource(cameraCanvas, false);
+                    if (code && code.data && cameraModal.classList.contains('active') && !camBusyFile && !camLock) {
+                        camLock = true;
+                        let delay = 1000;
+                        try { delay = handleQR(code.data) || 1000; }
+                        catch (err) { console.error('handleQR error:', err); showCamToast('Error recording QR'); }
+                        setTimeout(() => { camLock = false; }, delay);
+                    }
+                } catch (err) {
+                    console.warn('scanCam frame error:', err);
+                } finally {
+                    camScanning = false;
+                }
+            }, 350);
         }
 
         function showCamToast(msg) {
             const toast = document.getElementById('cam-toast');
+            if (!toast) return;
             toast.textContent = msg;
             toast.classList.add('show');
-            setTimeout(() => { toast.classList.remove('show'); }, 1500);
+            clearTimeout(toast._h);
+            toast._h = setTimeout(() => { toast.classList.remove('show'); }, 1800);
         }
 
         function handleQR(text) {
-            const match = String(text).match(/ID:\s*([A-Z0-9-]+)/);
+            const match = String(text || '').match(/ID:\s*([A-Za-z0-9_-]+)/i);
             if (!match) { notify('Invalid QR code'); return 1000; }
-            const st = students.find(x => x.id === match[1]);
+            const scannedId = match[1].trim().toUpperCase();
+            const st = students.find(x => String(x && x.id || '').trim().toUpperCase() === scannedId);
             if (!st) { notify('Student not found!'); return 1000; }
             const sess = currentClass != null ? scanSessions[currentClass] : null;
             if (!sess) { notify('No active scan session'); return 1000; }
@@ -2122,24 +2354,36 @@
         }
 
         document.getElementById('qr-hidden-input').onchange = async e => {
-            const file = e.target.files[0]; if (!file) return;
-            const url = URL.createObjectURL(file);
-            const imgEl = document.getElementById('process-image');
-            imgEl.src = url;
-            imgEl.onload = async () => {
-                try {
-                    let text = null;
-                    const cv = document.createElement('canvas'), cx = cv.getContext('2d');
-                    cv.width = imgEl.naturalWidth; cv.height = imgEl.naturalHeight;
-                    cx.drawImage(imgEl, 0, 0);
-                    const code = decodeQrFromCanvas(cv);
-                    if (code && code.data) text = code.data.trim();
-                    URL.revokeObjectURL(url);
-                    e.target.value = "";
-                    if (!text) { showCamToast('No QR found in image'); return; }
-                    handleQR(text);
-                } catch(err) { showCamToast('Error processing image'); URL.revokeObjectURL(url); e.target.value = ""; }
-            };
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            camBusyFile = true;
+            let loaded = null;
+            try {
+                showCamToast('Scanning image...');
+                loaded = await loadFileForQr(file);
+                const code = await decodeQrFromSource(loaded.source, true);
+                const text = code && code.data ? String(code.data).trim() : '';
+                if (!text) {
+                    if (!hasAnyQrDecoder()) {
+                        showCamToast('QR scanner unavailable offline — reconnect once');
+                    } else {
+                        showCamToast('No QR found in image');
+                    }
+                    return;
+                }
+                camLock = true;
+                let delay = 1200;
+                try { delay = handleQR(text) || 1200; }
+                catch (err) { console.error('handleQR error:', err); showCamToast('Error recording QR'); }
+                setTimeout(() => { camLock = false; }, delay);
+            } catch (err) {
+                console.error('QR image decode error:', err);
+                showCamToast('Error processing image');
+            } finally {
+                if (loaded && loaded.cleanup) loaded.cleanup();
+                e.target.value = '';
+                camBusyFile = false;
+            }
         };
 
         // ============================================================
@@ -2738,6 +2982,9 @@
             const duration = Number(seconds) === 7200 ? 7200 : 3600;
             classScanDurations[String(currentClass)] = duration;
             try { localStorage.setItem(CLASS_DURATION_STORAGE_KEY, JSON.stringify(classScanDurations)); } catch(e) {}
+            try { if (typeof idbSet === 'function') idbSet(CLASS_DURATION_STORAGE_KEY, classScanDurations); } catch (e) {}
+            try { if (typeof markCloudPending === 'function') markCloudPending('pending_durations_sync'); } catch (e) {}
+            try { if (typeof pushDurationsToFirebase === 'function') pushDurationsToFirebase(); } catch (e) {}
             const active = scanSessions[currentClass];
             if (active) {
                 active.duration = duration;
@@ -2825,7 +3072,12 @@
                 if (Object.keys(out).length) localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(out));
                 else localStorage.removeItem(SESSION_STORAGE_KEY);
             } catch (e) {}
+            try { if (typeof idbSet === 'function') idbSet(SESSION_STORAGE_KEY, Object.keys(out).length ? out : null); } catch (e) {}
             try { localStorage.removeItem(SESSION_STORAGE_KEY + '_legacy'); } catch (e) {}
+            if (!applyingRemote) {
+                try { if (typeof markCloudPending === 'function') markCloudPending('pending_sessions_sync'); } catch (e) {}
+                try { if (typeof queueSessionsSync === 'function') queueSessionsSync(); } catch (e) {}
+            }
         }
         function loadSavedSession() { try { return JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null') || {}; } catch (e) { return {}; } }
 
@@ -3059,7 +3311,7 @@
 
         const FH_ALLOWED_UID = "yGgRutDsoZPq6f1rhHP49qBvzTv2";
         const FH_LOGIN_EMAIL = "FreHaymanot@gmail.com";
-        let fb = null, fbReady = false, unsubscribeHistory = null, unsubscribeStudents = null, unsubscribeAtt = null, unsubscribeMarks = null, applyingRemote = false;
+        let fb = null, fbReady = false, unsubscribeHistory = null, unsubscribeStudents = null, unsubscribeAtt = null, unsubscribeMarks = null, unsubscribeChangeLog = null, unsubscribePermissions = null, unsubscribeDurations = null, unsubscribeSessions = null, applyingRemote = false;
 
         // ============================================================
         //   UNIVERSAL BACK NAVIGATION, SETTINGS, LOCAL CLEAR CACHE,
@@ -3321,7 +3573,11 @@
                         historyRef: fdb.ref(db, root + 'history'),
                         studentsRef: fdb.ref(db, root + 'students'),
                         attRef: fdb.ref(db, root + 'attendance'),
-                        markRef: fdb.ref(db, root + 'marks')
+                        markRef: fdb.ref(db, root + 'marks'),
+                        changeLogRef: fdb.ref(db, root + 'changeLog'),
+                        permissionsRef: fdb.ref(db, root + 'permissions'),
+                        durationsRef: fdb.ref(db, root + 'classDurations'),
+                        sessionsRef: fdb.ref(db, root + 'scanSessions')
                     };
                     fbInitialized = true;
                     // Load optional Analytics in the background so it never delays login.
@@ -3579,13 +3835,17 @@
         }
 
         function unsubscribeAllCloudListeners() {
-            [unsubscribeHistory, unsubscribeStudents, unsubscribeAtt, unsubscribeMarks].forEach(unsub => {
+            [unsubscribeHistory, unsubscribeStudents, unsubscribeAtt, unsubscribeMarks, unsubscribeChangeLog, unsubscribePermissions, unsubscribeDurations, unsubscribeSessions].forEach(unsub => {
                 if (typeof unsub === 'function') { try { unsub(); } catch (e) {} }
             });
             unsubscribeHistory = null;
             unsubscribeStudents = null;
             unsubscribeAtt = null;
             unsubscribeMarks = null;
+            unsubscribeChangeLog = null;
+            unsubscribePermissions = null;
+            unsubscribeDurations = null;
+            unsubscribeSessions = null;
         }
 
         async function logoutApp() {
@@ -3927,6 +4187,9 @@
             const btn = document.getElementById('settings-clear-confirm-btn');
             if (btn) { btn.disabled = true; btn.textContent = 'Clearing...'; }
             try {
+                if (fbReady && navigator.onLine && typeof fhFlushPendingSyncQueue === 'function') {
+                    await fhSoftTimeout(fhFlushPendingSyncQueue(false), 3000);
+                }
                 try { unsubscribeAllCloudListeners(); } catch (e) {}
 
                 // 1. Clear browser CacheStorage & Service Worker registrations safely (never fail on WebView SecurityError)
@@ -3937,7 +4200,7 @@
                     }
                 } catch (e) { console.warn('CacheStorage clear skipped:', e); }
 
-                // 2. Sweep ALL APK/browser localStorage data keys (keep only login/session auth)
+                // 2. Sweep ONLY Mezmur's localStorage data keys (keep auth, other apps, and PWA install state)
                 try {
                     const allKeys = [];
                     for (let i = 0; i < window.localStorage.length; i++) {
@@ -3945,15 +4208,12 @@
                         if (k) allKeys.push(k);
                     }
                     allKeys.forEach(k => {
-                        if (k.startsWith('fh_offline_auth_v1_') ||
-                            k.startsWith('fh_session_active_v1_') ||
-                            k.startsWith('firebase:authUser') ||
-                            k.startsWith('firebase:redirectUser') ||
-                            k.startsWith('firebase:persistence') ||
-                            (k.startsWith('fh_lazy_sync_mode_') && k !== FH_LAZY_KEY)) {
-                            return;
+                        if (
+                            k.startsWith(FH_APP_CFG.lsPrefix) ||
+                            k === FH_LAZY_KEY
+                        ) {
+                            try { window.localStorage.removeItem(k); } catch (e) {}
                         }
-                        try { window.localStorage.removeItem(k); } catch (e) {}
                     });
                 } catch (e) { console.warn('localStorage sweep warning:', e); }
 
@@ -4555,6 +4815,11 @@
             else if (!FH_APP_CFG.isFre) { try { clearCloudPending('pending_students_sync'); } catch (e) {} }
             if (localStorage.getItem('pending_attendance_sync') === '1') await pushAttendanceToFirebase();
             if (localStorage.getItem('pending_marks_sync') === '1') await pushMarksToFirebase();
+            if (localStorage.getItem('pending_changelog_sync') === '1' && typeof pushChangeLogToFirebase === 'function') await pushChangeLogToFirebase();
+            if (localStorage.getItem('pending_permissions_sync') === '1' && typeof pushPermissionsToFirebase === 'function') await pushPermissionsToFirebase();
+            if (localStorage.getItem('pending_durations_sync') === '1' && typeof pushDurationsToFirebase === 'function') await pushDurationsToFirebase();
+            if (localStorage.getItem('pending_sessions_sync') === '1' && typeof pushSessionsToFirebase === 'function') await pushSessionsToFirebase();
+            if (typeof pullExtraCloudData === 'function') await pullExtraCloudData();
             if (!isLazyMode()) {
                 if (typeof loadHistoryFromFirebase === 'function') loadHistoryFromFirebase();
                 if (typeof subscribeCloudData === 'function') subscribeCloudData();
@@ -4704,7 +4969,28 @@
                     localStorage.setItem('churchAttHistory', JSON.stringify(h));
                     restored = true;
                 }
-                for (const pendingKey of ['pending_students_sync', 'pending_attendance_sync', 'pending_marks_sync']) {
+                const cl = await idbGet('churchAttendanceChangeLog');
+                if (cl && typeof cl === 'object' && Object.keys(cl).length && Object.keys(getCellChangeLog()).length === 0) {
+                    localStorage.setItem('churchAttendanceChangeLog', JSON.stringify(cl));
+                    restored = true;
+                }
+                const pr = await idbGet(PERMISSION_STORAGE_KEY);
+                if (pr && typeof pr === 'object' && Object.keys(pr).length && Object.keys(getPermissionRecords()).length === 0) {
+                    localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(pr));
+                    restored = true;
+                }
+                const dr = await idbGet(CLASS_DURATION_STORAGE_KEY);
+                if (dr && typeof dr === 'object' && Object.keys(dr).length && Object.keys(classScanDurations || {}).length === 0) {
+                    classScanDurations = dr;
+                    localStorage.setItem(CLASS_DURATION_STORAGE_KEY, JSON.stringify(dr));
+                    restored = true;
+                }
+                const ss = await idbGet(SESSION_STORAGE_KEY);
+                if (ss && typeof ss === 'object' && Object.keys(ss).length && Object.keys(loadSavedSession() || {}).length === 0) {
+                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(ss));
+                    restored = true;
+                }
+                for (const pendingKey of ['pending_students_sync', 'pending_attendance_sync', 'pending_marks_sync', 'pending_changelog_sync', 'pending_permissions_sync', 'pending_durations_sync', 'pending_sessions_sync']) {
                     const pendingValue = await idbGet(pendingKey);
                     if (pendingValue === '1' && localStorage.getItem(pendingKey) !== '1') localStorage.setItem(pendingKey, '1');
                 }
@@ -4717,7 +5003,7 @@
                 if (restored) {
                     refreshVisibleViews();
                     autoOpenFirstStudentID();
-                    if (!isLazyMode()) setTimeout(() => { pushStudentsToFirebase(); pushAttendanceToFirebase(); pushMarksToFirebase(); }, 3000); // re-seed cloud once Firebase is ready
+                    if (!isLazyMode()) setTimeout(() => { pushStudentsToFirebase(); pushAttendanceToFirebase(); pushMarksToFirebase(); pushChangeLogToFirebase(); pushPermissionsToFirebase(); pushDurationsToFirebase(); pushSessionsToFirebase(); }, 3000); // re-seed cloud once Firebase is ready
                 }
             } catch (e) { console.warn('Restore from database backup failed:', e); }
         }
@@ -4965,6 +5251,290 @@
                     if (Object.keys(data).length) pushMarksToFirebase();
                 }
             }, (err) => { console.error('Firebase marks error:', err); });
+            if (unsubscribeChangeLog) { try { unsubscribeChangeLog(); } catch (e) {} }
+            unsubscribeChangeLog = fb.onValue(fb.changeLogRef, (snap) => {
+                if (localStorage.getItem('pending_changelog_sync') === '1') {
+                    pushChangeLogToFirebase();
+                    return;
+                }
+                if (snap.exists()) {
+                    const cloud = snap.val() || {};
+                    const merged = fhMergeChangeLogs(cloud, getCellChangeLog());
+                    if (JSON.stringify(merged) !== JSON.stringify(cloud)) {
+                        pushChangeLogToFirebase();
+                    }
+                    if (JSON.stringify(merged) !== JSON.stringify(getCellChangeLog())) {
+                        applyingRemote = true;
+                        localStorage.setItem('churchAttendanceChangeLog', JSON.stringify(merged));
+                        if (typeof idbSet === 'function') idbSet('churchAttendanceChangeLog', merged);
+                        applyingRemote = false;
+                        refreshVisibleViews();
+                        const updModal = document.getElementById('updated-records-modal');
+                        if (updModal && updModal.classList.contains('active') && updModal.dataset.recordType) {
+                            openUpdatedRecords(updModal.dataset.recordType, true);
+                        }
+                    }
+                } else if (Object.keys(getCellChangeLog()).length) {
+                    pushChangeLogToFirebase();
+                }
+            }, (err) => { console.error('Firebase changeLog error:', err); });
+            if (unsubscribePermissions) { try { unsubscribePermissions(); } catch (e) {} }
+            unsubscribePermissions = fb.onValue(fb.permissionsRef, (snap) => {
+                if (localStorage.getItem('pending_permissions_sync') === '1') {
+                    pushPermissionsToFirebase();
+                    return;
+                }
+                if (snap.exists()) {
+                    const cloud = snap.val() || {};
+                    if (JSON.stringify(cloud) !== JSON.stringify(getPermissionRecords())) {
+                        applyingRemote = true;
+                        localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(cloud));
+                        if (typeof idbSet === 'function') idbSet(PERMISSION_STORAGE_KEY, cloud);
+                        applyingRemote = false;
+                        refreshVisibleViews();
+                    }
+                } else if (Object.keys(getPermissionRecords()).length) {
+                    pushPermissionsToFirebase();
+                }
+            }, (err) => { console.error('Firebase permissions error:', err); });
+            if (unsubscribeDurations) { try { unsubscribeDurations(); } catch (e) {} }
+            unsubscribeDurations = fb.onValue(fb.durationsRef, (snap) => {
+                if (localStorage.getItem('pending_durations_sync') === '1') {
+                    pushDurationsToFirebase();
+                    return;
+                }
+                if (snap.exists()) {
+                    const cloud = snap.val() || {};
+                    if (JSON.stringify(cloud) !== JSON.stringify(classScanDurations || {})) {
+                        applyingRemote = true;
+                        classScanDurations = Object.assign({}, cloud);
+                        localStorage.setItem(CLASS_DURATION_STORAGE_KEY, JSON.stringify(classScanDurations));
+                        if (typeof idbSet === 'function') idbSet(CLASS_DURATION_STORAGE_KEY, classScanDurations);
+                        applyingRemote = false;
+                    }
+                } else if (Object.keys(classScanDurations || {}).length) {
+                    pushDurationsToFirebase();
+                }
+            }, (err) => { console.error('Firebase classDurations error:', err); });
+            if (unsubscribeSessions) { try { unsubscribeSessions(); } catch (e) {} }
+            unsubscribeSessions = fb.onValue(fb.sessionsRef, (snap) => {
+                if (localStorage.getItem('pending_sessions_sync') === '1') {
+                    pushSessionsToFirebase();
+                    return;
+                }
+                const cloud = snap.exists() ? (snap.val() || {}) : {};
+                fhApplyRemoteSessions(cloud);
+            }, (err) => { console.error('Firebase scanSessions error:', err); });
+        }
+
+        function fhSanitizeFbKey(key) {
+            return String(key || '').replace(/[.#$\[\]\/]/g, '_');
+        }
+        function fhMergeChangeLogs(baseLog, extraLog) {
+            const out = {};
+            const addEntry = (rawKey, item) => {
+                if (!item || typeof item !== 'object') return;
+                const key = fhSanitizeFbKey(rawKey);
+                if (!out[key]) out[key] = [];
+                const sig = `${item.type || ''}|${Number(item.classNum || 0)}|${item.studentId || ''}|${item.markIndex ?? ''}|${item.newValue ?? ''}|${item.reason || ''}|${item.date || ''}`;
+                if (!out[key].some(x => `${x.type || ''}|${Number(x.classNum || 0)}|${x.studentId || ''}|${x.markIndex ?? ''}|${x.newValue ?? ''}|${x.reason || ''}|${x.date || ''}` === sig)) {
+                    out[key].push(item);
+                }
+            };
+            [baseLog, extraLog].forEach(src => {
+                if (!src || typeof src !== 'object') return;
+                Object.entries(src).forEach(([k, val]) => {
+                    const arr = Array.isArray(val) ? val : (val && typeof val === 'object' ? Object.values(val) : []);
+                    arr.forEach(item => addEntry(k, item));
+                });
+            });
+            Object.keys(out).forEach(k => {
+                out[k].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+            });
+            return out;
+        }
+        function fhSerializeSessionsLocal() {
+            const out = {};
+            Object.keys(scanSessions || {}).forEach(cn => {
+                const s = scanSessions[cn];
+                if (!s) return;
+                out[String(cn)] = {
+                    classNum: s.classNum,
+                    mark: s.mark,
+                    end: s.end || null,
+                    startedAt: s.startedAt || null,
+                    duration: s.duration || getClassDuration(s.classNum),
+                    scanned: s.scanned instanceof Set ? Array.from(s.scanned) : (Array.isArray(s.scanned) ? s.scanned : Object.keys(s.scanned || {}))
+                };
+            });
+            return out;
+        }
+        function fhApplyRemoteSessions(cloud) {
+            const clean = (cloud && typeof cloud === 'object') ? cloud : {};
+            const cur = loadSavedSession() || {};
+            if (JSON.stringify(clean) === JSON.stringify(cur)) return false;
+            applyingRemote = true;
+            try {
+                if (Object.keys(clean).length) localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(clean));
+                else localStorage.removeItem(SESSION_STORAGE_KEY);
+                if (typeof idbSet === 'function') idbSet(SESSION_STORAGE_KEY, Object.keys(clean).length ? clean : null);
+                Object.keys(scanSessions || {}).forEach(cn => {
+                    if (!clean[cn]) {
+                        if (scanSessions[cn] && scanSessions[cn].timer) clearInterval(scanSessions[cn].timer);
+                        delete scanSessions[cn];
+                    }
+                });
+                if (typeof restoreSession === 'function') restoreSession();
+                if (typeof updateScanBtnUI === 'function') updateScanBtnUI();
+            } catch (e) {}
+            finally { applyingRemote = false; }
+            return true;
+        }
+        let _fhSessionPushTimer = null;
+        function queueSessionsSync() {
+            clearTimeout(_fhSessionPushTimer);
+            _fhSessionPushTimer = setTimeout(() => { pushSessionsToFirebase(); }, 400);
+        }
+        async function pushChangeLogToFirebase() {
+            if (!fbReady || !navigator.onLine || applyingRemote || !fb || !fb.changeLogRef) return;
+            setSyncBadge('syncing');
+            try {
+                const localSnap = JSON.stringify(getCellChangeLog());
+                const snap = await fb.get(fb.changeLogRef);
+                const cloud = snap && snap.exists() ? (snap.val() || {}) : {};
+                const merged = fhMergeChangeLogs(cloud, JSON.parse(localSnap));
+                await fb.set(fb.changeLogRef, Object.keys(merged).length ? merged : null);
+                applyingRemote = true;
+                localStorage.setItem('churchAttendanceChangeLog', JSON.stringify(merged));
+                if (typeof idbSet === 'function') idbSet('churchAttendanceChangeLog', merged);
+                applyingRemote = false;
+                if (JSON.stringify(getCellChangeLog()) === JSON.stringify(merged)) {
+                    clearCloudPending('pending_changelog_sync');
+                }
+                setSyncBadge('on');
+            } catch (e) {
+                markCloudPending('pending_changelog_sync');
+                console.warn('ChangeLog sync failed; will retry when online:', e);
+                setSyncBadge('off');
+            }
+        }
+        async function pullChangeLogFromFirebase() {
+            if (!fbReady || !navigator.onLine || !fb || !fb.changeLogRef) return false;
+            try {
+                const snap = await fb.get(fb.changeLogRef);
+                const cloud = (snap && snap.exists()) ? (snap.val() || {}) : {};
+                const local = getCellChangeLog();
+                const merged = fhMergeChangeLogs(cloud, local);
+                const changed = JSON.stringify(merged) !== JSON.stringify(local);
+                const cloudMissing = JSON.stringify(merged) !== JSON.stringify(cloud);
+                if (changed) {
+                    applyingRemote = true;
+                    localStorage.setItem('churchAttendanceChangeLog', JSON.stringify(merged));
+                    if (typeof idbSet === 'function') idbSet('churchAttendanceChangeLog', merged);
+                    applyingRemote = false;
+                }
+                if (cloudMissing && Object.keys(merged).length) {
+                    await fb.set(fb.changeLogRef, merged);
+                }
+                return changed;
+            } catch (e) { return false; }
+        }
+        async function pushPermissionsToFirebase() {
+            if (!fbReady || !navigator.onLine || applyingRemote || !fb || !fb.permissionsRef) return;
+            setSyncBadge('syncing');
+            try {
+                const snapshot = JSON.stringify(getPermissionRecords());
+                const parsed = JSON.parse(snapshot);
+                await fb.set(fb.permissionsRef, Object.keys(parsed).length ? parsed : null);
+                if (JSON.stringify(getPermissionRecords()) === snapshot) clearCloudPending('pending_permissions_sync');
+                setSyncBadge('on');
+            } catch (e) {
+                markCloudPending('pending_permissions_sync');
+                console.warn('Permissions sync failed; will retry when online:', e);
+                setSyncBadge('off');
+            }
+        }
+        async function pushDurationsToFirebase() {
+            if (!fbReady || !navigator.onLine || applyingRemote || !fb || !fb.durationsRef) return;
+            setSyncBadge('syncing');
+            try {
+                const snapshot = JSON.stringify(classScanDurations || {});
+                const parsed = JSON.parse(snapshot);
+                await fb.set(fb.durationsRef, Object.keys(parsed).length ? parsed : null);
+                if (JSON.stringify(classScanDurations || {}) === snapshot) clearCloudPending('pending_durations_sync');
+                setSyncBadge('on');
+            } catch (e) {
+                markCloudPending('pending_durations_sync');
+                console.warn('Class durations sync failed; will retry when online:', e);
+                setSyncBadge('off');
+            }
+        }
+        async function pushSessionsToFirebase() {
+            if (!fbReady || !navigator.onLine || applyingRemote || !fb || !fb.sessionsRef) return;
+            setSyncBadge('syncing');
+            try {
+                const out = fhSerializeSessionsLocal();
+                const snapshot = JSON.stringify(out);
+                await fb.set(fb.sessionsRef, Object.keys(out).length ? JSON.parse(snapshot) : null);
+                if (JSON.stringify(fhSerializeSessionsLocal()) === snapshot) clearCloudPending('pending_sessions_sync');
+                setSyncBadge('on');
+            } catch (e) {
+                markCloudPending('pending_sessions_sync');
+                console.warn('Scan sessions sync failed; will retry when online:', e);
+                setSyncBadge('off');
+            }
+        }
+        async function pullExtraCloudData() {
+            if (!fbReady || !navigator.onLine || !fb) return;
+            try {
+                if (localStorage.getItem('pending_changelog_sync') !== '1') {
+                    const changed = await pullChangeLogFromFirebase();
+                    if (changed) {
+                        refreshVisibleViews();
+                        const updModal = document.getElementById('updated-records-modal');
+                        if (updModal && updModal.classList.contains('active') && updModal.dataset.recordType) {
+                            openUpdatedRecords(updModal.dataset.recordType, true);
+                        }
+                    }
+                }
+                if (localStorage.getItem('pending_permissions_sync') !== '1' && fb.permissionsRef) {
+                    const ps = await fb.get(fb.permissionsRef);
+                    if (ps && ps.exists()) {
+                        const cloud = ps.val() || {};
+                        if (JSON.stringify(cloud) !== JSON.stringify(getPermissionRecords())) {
+                            applyingRemote = true;
+                            localStorage.setItem(PERMISSION_STORAGE_KEY, JSON.stringify(cloud));
+                            if (typeof idbSet === 'function') idbSet(PERMISSION_STORAGE_KEY, cloud);
+                            applyingRemote = false;
+                            refreshVisibleViews();
+                        }
+                    } else if (Object.keys(getPermissionRecords()).length) {
+                        await pushPermissionsToFirebase();
+                    }
+                }
+                if (localStorage.getItem('pending_durations_sync') !== '1' && fb.durationsRef) {
+                    const ds = await fb.get(fb.durationsRef);
+                    if (ds && ds.exists()) {
+                        const cloud = ds.val() || {};
+                        if (JSON.stringify(cloud) !== JSON.stringify(classScanDurations || {})) {
+                            applyingRemote = true;
+                            classScanDurations = Object.assign({}, cloud);
+                            localStorage.setItem(CLASS_DURATION_STORAGE_KEY, JSON.stringify(classScanDurations));
+                            if (typeof idbSet === 'function') idbSet(CLASS_DURATION_STORAGE_KEY, classScanDurations);
+                            applyingRemote = false;
+                        }
+                    } else if (Object.keys(classScanDurations || {}).length) {
+                        await pushDurationsToFirebase();
+                    }
+                }
+                if (localStorage.getItem('pending_sessions_sync') !== '1' && fb.sessionsRef) {
+                    const ss = await fb.get(fb.sessionsRef);
+                    if (ss && ss.exists()) fhApplyRemoteSessions(ss.val() || {});
+                    else if (Object.keys(fhSerializeSessionsLocal()).length) await pushSessionsToFirebase();
+                }
+            } catch (e) {
+                console.warn('Extra cloud data pull skipped:', e);
+            }
         }
 
         function loadHistoryFromFirebase() {
@@ -5036,6 +5606,10 @@
                 if (FH_APP_CFG.isFre && localStorage.getItem('pending_students_sync') === '1') return true;
                 if (localStorage.getItem('pending_attendance_sync') === '1') return true;
                 if (localStorage.getItem('pending_marks_sync') === '1') return true;
+                if (localStorage.getItem('pending_changelog_sync') === '1') return true;
+                if (localStorage.getItem('pending_permissions_sync') === '1') return true;
+                if (localStorage.getItem('pending_durations_sync') === '1') return true;
+                if (localStorage.getItem('pending_sessions_sync') === '1') return true;
                 if (localStorage.getItem('att_pending_hist_clear') === '1') return true;
                 const ph = JSON.parse(localStorage.getItem('att_pending_history') || '[]');
                 if (Array.isArray(ph) && ph.length > 0) return true;
